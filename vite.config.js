@@ -54,12 +54,14 @@ export default defineConfig({
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
         navigateFallback: '/index.html',
+        navigateFallbackDenylist: [/^\/api\//, /^\/version\.json$/],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024
       },
       devOptions: { enabled: false }
     })
   ],
-  server: { host: '0.0.0.0', allowedHosts: true },
+  // UPDATER_URL=http://127.0.0.1:8787 npm run dev → talk to a local `node scripts/updater.mjs serve` (README → Auto-updates)
+  server: { host: '0.0.0.0', allowedHosts: true, proxy: process.env.UPDATER_URL ? { '/api/update': { target: process.env.UPDATER_URL, changeOrigin: true } } : undefined },
   preview: { host: '0.0.0.0', allowedHosts: true },
   build: {
     chunkSizeWarningLimit: 2000,

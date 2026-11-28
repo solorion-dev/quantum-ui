@@ -88,6 +88,7 @@ export const COMPONENTS = [
   { slug: 'dropdown', name: 'Dropdown menu', cat: 'navigation', lib: 'radix', desc: 'Action menus with icons, shortcuts, checkboxes, radios and submenus.' },
   { slug: 'context-menu', name: 'Context menu', cat: 'navigation', lib: 'radix', desc: 'Right-click menus.' },
   { slug: 'command', name: 'Command palette', cat: 'navigation', lib: 'cmdk', desc: 'Fast keyboard-driven search and actions (⌘K anywhere).' },
+  { slug: 'bottom-nav', name: 'Bottom navigation', cat: 'navigation', lib: 'native', desc: 'Mobile tab bar with a sliding indicator, badges, label modes, a floating style and hide-on-scroll.' },
   { slug: 'sidebar', name: 'App navigation', cat: 'navigation', lib: 'native', desc: 'The sidebar + top bar shell used across this app, shown in miniature.' },
   // Layout
   { slug: 'resizable', name: 'Resizable panels', cat: 'layout', lib: 'panels', desc: 'Drag-to-resize split layouts.' },

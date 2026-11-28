@@ -4,20 +4,21 @@ import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-do
 import { Collapsible, Dialog as RDialog } from 'radix-ui'
 import {
   Search, Sun, Moon, Monitor, Bell, PanelLeft, ChevronRight, LogOut, User, Settings as SettingsIcon, Download, WifiOff,
-  RefreshCw, Keyboard, LifeBuoy, Check, LogIn, Trash2, BellOff, Lock
+  RefreshCw, Keyboard, LifeBuoy, Check, LogIn, Trash2, BellOff, Lock, Menu
 } from 'lucide-react'
 import { useSettings } from '../lib/settings'
 import { useI18n } from '../lib/i18n'
 import { useAuth, ROLES } from '../lib/auth'
 import { useNotifications } from '../lib/notifications'
 import { AppVersion } from '../components/system/AppVersion'
+import { UpdatePopup } from '../components/system/UpdatePopup'
 import { MODULES, FEATURES } from '../app.config'
 import { ErrorBoundary } from '../components/system/ErrorBoundary'
-import { NAV, PAGES_NAV, KIT_NAV, SETTINGS_NAV } from './nav'
+import { NAV, PAGES_NAV, KIT_NAV, SETTINGS_NAV, BOTTOM_NAV_ITEMS } from './nav'
 import { CATEGORIES, COMPONENTS } from '../kit/meta'
 import { BrandMark } from '../components/brand/Logo'
 import { Button, Badge, Avatar, Kbd, EmptyState, cx } from '../components/ui/core'
-import { Tabs } from '../components/ui/navigation'
+import { Tabs, BottomNav } from '../components/ui/navigation'
 import { DropdownMenu, Popover, Tooltip } from '../components/ui/overlays'
 import { CommandMenu } from './CommandMenu'
 import { usePwa } from '../lib/pwa'
@@ -238,18 +239,21 @@ function Topbar({ onMenu, onSearch }) {
   )
 }
 
-function UpdateBanner() {
-  const { needRefresh, update, dismiss } = usePwa()
+/** Mobile tab bar: BOTTOM_NAV destinations + "More" (opens the drawer, active on every other route). */
+function MobileTabBar({ onMore, moreOpen }) {
+  const { pathname } = useLocation()
   const { t } = useI18n()
-  const { settings } = useSettings()
-  if (!needRefresh) return null
+  const { can } = useAuth()
+  const items = BOTTOM_NAV_ITEMS.filter((it) => !it.permission || can(it.permission))
+  if (!items.length) return null
+  const matches = (it) => (it.end ? pathname === it.to : pathname === it.to || pathname.startsWith(it.to + '/'))
+  const elsewhere = !items.some(matches)
   return (
-    <div className="update-banner">
-      <RefreshCw style={{ width: 15 }} />
-      <span className="grow">{t('update.available', { app: settings.brand.app })}</span>
-      <Button size="sm" variant="ghost" onClick={dismiss}>{t('update.later')}</Button>
-      <Button size="sm" variant="primary" onClick={update}>{t('update.reload')}</Button>
-    </div>
+    <BottomNav className="app-bottom-nav" label={t('nav.primary', { default: 'Primary' })} hideOnScroll
+      items={[
+        ...items.map((it) => ({ to: it.to, end: it.end, icon: it.icon, label: it.labelKey ? t(it.labelKey, { default: it.label }) : it.label })),
+        { value: '__more', icon: Menu, label: t('nav.more', { default: 'More' }), active: moreOpen || elsewhere, onClick: onMore }
+      ]} />
   )
 }
 
@@ -261,6 +265,8 @@ export default function AppShell() {
   const { t } = useI18n()
   const { settings } = useSettings()
   const fullBleed = MODULES.some((m) => m.fullBleed && pathname.startsWith(m.path))
+  // full-bleed modules (Creator) need the whole screen, so they skip the tab bar
+  const showTabBar = !fullBleed && BOTTOM_NAV_ITEMS.length > 0
 
   useEffect(() => { document.querySelector('.main')?.scrollTo(0, 0) }, [pathname])
   useEffect(() => {
@@ -280,7 +286,7 @@ export default function AppShell() {
   }, [])
 
   return (
-    <div className="shell">
+    <div className={cx('shell', showTabBar && 'has-bottom-nav')}>
       <aside className="sidebar"><SidebarContent /></aside>
       <RDialog.Root open={mobileNav} onOpenChange={setMobileNav}>
         <RDialog.Portal>
@@ -294,7 +300,7 @@ export default function AppShell() {
       </RDialog.Root>
       <div className="main-col">
         <Topbar onMenu={() => setMobileNav(true)} onSearch={() => setCmd(true)} />
-        <UpdateBanner />
+        <UpdatePopup />
         <main className={cx('main', fullBleed && 'full-bleed')}>
           <div className={cx('page', fullBleed && 'full')}>
             <ErrorBoundary name="page" resetKeys={[pathname]}>
@@ -305,6 +311,7 @@ export default function AppShell() {
           </div>
         </main>
       </div>
+      {showTabBar && <MobileTabBar onMore={() => setMobileNav(true)} moreOpen={mobileNav} />}
       <CommandMenu open={cmd} onOpenChange={setCmd} />
     </div>
   )

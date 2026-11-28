@@ -1,0 +1,14 @@
+[Unit]
+Description=Install the newest Quantum release from GitHub (one shot)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=quantum
+Group=quantum
+ExecStart=/usr/bin/node /opt/quantum-updater/scripts/updater.mjs apply --root /srv/quantum
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/quantum

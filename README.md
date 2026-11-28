@@ -49,6 +49,14 @@ Press **⌘K / Ctrl K** anywhere for the command palette, or **⌘,** for settin
 
 Optional keys are `labelKey` (i18n), `badge`, `end`, `fullBleed` (edge-to-edge, no page padding) and `feature` (hide the module when that feature flag is off).
 
+**Mobile bottom bar.** On phones and small tablets (760px wide or less) the shell shows a bottom tab bar with four destinations plus **More**, which opens the full navigation drawer. The four come from `BOTTOM_NAV` at the end of `app.config.js`; list module ids in order:
+
+```js
+export const BOTTOM_NAV = ['overview', 'chat', 'tasks', 'tritium']
+```
+
+Modules the user can't access, or whose feature flag is off, are skipped. More is highlighted while the drawer is open and on pages that aren't in the bar. Set `BOTTOM_NAV = []` to turn the bar off. The bar is hidden on full-bleed modules, and pages get bottom padding (including the safe-area inset) so nothing sits under it. The component itself is `<BottomNav>` in the kit (**UI kit → Navigation → Bottom navigation**).
+
 ## App infrastructure (`src/lib`)
 
 | Piece | File | What you get |
@@ -59,6 +67,7 @@ Optional keys are `labelKey` (i18n), `badge`, `end`, `fullBleed` (edge-to-edge, 
 | Forms | `components/ui/form.jsx` | `useZodForm(schema)`, `<Form>`, `<FormField control="select" …>` for 11 control types, server field errors via `throw { fields }` |
 | Errors | `components/system/ErrorBoundary.jsx`, `lib/errors.js` | Every route and the Creator canvas sit inside boundaries. `reportError` uses a pluggable transport |
 | Notifications | `lib/notifications.jsx` | `notify()` sends a toast, records it in the bell inbox (persisted) and can raise an optional OS notification, with dedupe keys |
+| Auto-updates | `lib/updater.js`, `components/system/UpdatePopup.jsx`, `scripts/updater.mjs` | GitHub Releases → update popup → server-side install with rollback. See [Auto-updates](#auto-updates) |
 | i18n | `lib/i18n.jsx`, `locales/` | `t()` with plurals and interpolation, plus `format.*` (number, currency, date, relative time, bytes, lists). Ships en/es/fr/de |
 
 Each piece has a live demo under **UI kit → App infrastructure**.
@@ -375,6 +384,97 @@ Every folder that contains a `version.config.json` is an app with its own `versi
 | `version.json` conflicted | The merge driver isn't registered in this clone: run `npm run prepare`, then `git checkout --theirs version.json` and commit |
 | Two branches show the same N | Expected for parallel work on one day. The merge commit gets a higher N |
 <!-- quantum-versioning:end -->
+
+## Auto-updates
+
+Every push to `main` publishes a GitHub release of [`solorion-dev/quantum-ui`](https://github.com/solorion-dev/quantum-ui/releases). Tritium installs it, and the update popup moves everyone onto the new version.
+
+```
+git push ─▶ GitHub Actions ─▶ GitHub release ─▶ updater on Tritium ─▶ /srv/quantum/current ─▶ popup: "Reload"
+            build + package     tag = version     download, verify,      atomic symlink switch
+                                                  install, keep 3 old
+```
+
+### The pieces
+
+| Piece | File | Job |
+| --- | --- | --- |
+| Release workflow | `.github/workflows/release.yml` | On push to main / staging / rc/\* / exp/\* / feat/\*: build, then run `npm run release:package`, then publish the release. The tag is the stamped version (for example `v2026.11.28.6-stable`), the title is `Quantum v2026.11.28.6-stable`, and the notes are the commits since the previous release of the same channel. Non-stable channels are published as prereleases |
+| Release asset | `release/quantum-<version>.tar.gz` + `.sha256` | The contents of `dist/`, including `version.json`. The updater refuses an archive whose checksum or `version.json` doesn't match the release |
+| Server updater | `scripts/updater.mjs` | Zero-dependency Node 18+ script for Tritium: `status`, `check`, `apply`, `rollback`, `serve` |
+| Browser updater | `src/lib/updater.js` | Polls the GitHub Releases API (public repo, ETag-cached, every 30 min and when the tab becomes visible), talks to the server updater, and drives the popup |
+| Update popup | `src/components/system/UpdatePopup.jsx` | The banner under the top bar, plus a *What's new* dialog that renders the release notes |
+| Settings → About → Updates | `src/pages/settings/AboutTab.jsx` | Latest release, server updater status, last install, auto-install switch, updater token |
+| Config | `version.config.json` → `updates` | `repo`, `api`, `asset`, `endpoint` (`/api/update`), `intervalMinutes`, `keepReleases` |
+
+### What users see
+
+| State | Popup | When |
+| --- | --- | --- |
+| Available | *Quantum v2026.11.28.6 is available.* What's new · Later · **Update** | GitHub has a newer release of this build's channel |
+| Installing | *Downloading update… 42%*, with a progress bar on the banner edge | After Update, or straight away when auto-install is on |
+| Ready | *Quantum v2026.11.28.6 is installed. Reload to start using it.* Later · **Reload** | The server serves the new version. Reload activates the new service worker, which also covers installed PWAs |
+| Failed | *Update failed: checksum mismatch …* **Retry** | The server updater reported an error. The old version keeps running |
+| No server updater | Available, with **View release** instead of Update | `/api/update` isn't reachable, for example on static hosting without the updater |
+
+Later hides the popup for that version for 6 hours. Settings → About still shows the update. Auto-install is on by default (Settings → About → Updates). The browser can only ask the updater for the newest release of its channel, never for an arbitrary version.
+
+### Set up Tritium
+
+```bash
+# 1. the updater (self-contained: no npm install)
+sudo useradd --system --home /srv/quantum quantum
+sudo mkdir -p /opt/quantum-updater/scripts /srv/quantum && sudo chown quantum: /srv/quantum
+sudo cp scripts/updater.mjs /opt/quantum-updater/scripts/ && sudo cp version.config.json /opt/quantum-updater/
+sudo -u quantum node /opt/quantum-updater/scripts/updater.mjs apply --root /srv/quantum   # first install
+
+# 2. keep it running (serves /api/update and checks every 30 min)
+sudo cp deploy/quantum-updater.service /etc/systemd/system/
+sudo systemctl daemon-reload && sudo systemctl enable --now quantum-updater
+
+# 3. web server: root /srv/quantum/current, proxy /api/update → 127.0.0.1:8787
+sudo cp deploy/nginx-quantum.conf /etc/nginx/sites-available/quantum   # edit server_name
+```
+
+Release layout under `/srv/quantum`:
+
+```
+releases/v2026.11.28.5-stable/
+releases/v2026.11.28.6-stable/
+current -> releases/v2026.11.28.6-stable     ← the web server's root
+updater-state.json                            install history, last check, GitHub ETag
+```
+
+If `current` was a plain directory before, the first install moves it into `releases/` so you can roll back to it. The switch is a symlink rename, so requests see either the old or the new release, never a half-copied one. The current release plus the 3 most recently used ones are kept (`keepReleases`).
+
+### Commands
+
+| Command | What it does |
+| --- | --- |
+| `node scripts/updater.mjs status` | Deployed version and install history |
+| `node scripts/updater.mjs check` | Compares the deployed version with the latest release. Exit code `10` means an update is available (useful in scripts) |
+| `node scripts/updater.mjs apply` | Downloads, verifies sha256, extracts, checks `index.html` and `version.json`, switches, prunes. `--version v…` pins a release |
+| `node scripts/updater.mjs rollback` | Goes back to the previously served release. `--to v…` picks one |
+| `node scripts/updater.mjs serve` | HTTP API on `127.0.0.1:8787`: `GET /status`, `POST /check`, `POST /apply`, `GET /healthz`, with or without the `/api/update` prefix. `--auto` installs without waiting for a user |
+| `npm run release:package` | What CI runs: packs `dist/` into `release/`, writes the notes and sets the GitHub Actions outputs |
+
+Common options: `--root` (`QUANTUM_UPDATE_ROOT`, default `/srv/quantum`), `--channel stable|rc|exp` (default: the deployed build's channel), `--repo`, `--json`. Optional environment variables:
+
+- `GITHUB_TOKEN`: a higher API rate limit, or access to a private repo.
+- `UPDATER_TOKEN`: POST requests need `Authorization: Bearer …`. Enter the same token in Settings → About.
+- `UPDATER_AUTO=1`: the same as `--auto`.
+
+For a setup without the popup API, `deploy/quantum-update-check.timer` runs `apply` every 30 minutes instead.
+
+### Develop and test locally
+
+```bash
+node scripts/updater.mjs serve --root /tmp/qroot                  # terminal 1
+UPDATER_URL=http://127.0.0.1:8787 npm run dev                    # terminal 2: proxies /api/update
+UPDATES_API=http://127.0.0.1:9911 …                              # point both at a mock GitHub API
+```
+
+Without `UPDATER_URL`, the dev server has no updater, so the popup falls back to **View release**.
 
 ## Motion (`src/motion`)
 

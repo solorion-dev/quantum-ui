@@ -1,0 +1,66 @@
+# Publishes a GitHub Release for every pushed version (Quantum Versioning & Build Standard).
+#
+# The version is stamped into version.json by the local pre-commit hook, so each commit already
+# carries its own vYYYY.MM.DD.N-channel. This workflow builds that commit and publishes:
+#   <id>-<version>.tar.gz          the contents of dist/
+#   <id>-<version>.tar.gz.sha256   checksum, verified by scripts/updater.mjs before installing
+# Stable (main/master) releases are marked "latest"; rc/exp releases are prereleases.
+# Servers running `node scripts/updater.mjs serve` pick them up (see README → Auto-updates).
+name: Release
+
+on:
+  push:
+    branches: [main, master, staging, 'rc/**', 'exp/**', 'feat/**']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # tags + history for the release notes
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Package
+        id: pkg
+        run: node scripts/updater.mjs package
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.pkg.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            # Same version as an existing release: the commit wasn't stamped (e.g. merged in the GitHub UI).
+            echo "::warning title=Release $TAG already exists::This commit has the same version as an existing release, so nothing was published. Merge locally (the hook stamps merge commits) or make a new commit."
+            exit 0
+          fi
+          flags=()
+          if [ "${{ steps.pkg.outputs.prerelease }}" = "true" ]; then flags+=(--prerelease --latest=false); else flags+=(--latest); fi
+          gh release create "$TAG" \
+            "${{ steps.pkg.outputs.asset }}" \
+            "${{ steps.pkg.outputs.checksum }}" \
+            --target "$GITHUB_SHA" \
+            --title "${{ steps.pkg.outputs.title }}" \
+            --notes-file "${{ steps.pkg.outputs.notes }}" \
+            "${flags[@]}"
+          echo "### Published $TAG" >> "$GITHUB_STEP_SUMMARY"
+          echo "sha256 \`${{ steps.pkg.outputs.sha256 }}\`" >> "$GITHUB_STEP_SUMMARY"

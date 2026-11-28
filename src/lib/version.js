@@ -119,6 +119,7 @@ export function checkForNewVersion() {
     })
     .catch((e) => { state.status = 'error'; state.error = e.message })
     .finally(() => { state.checkedAt = Date.now(); inflight = null; emit() })
+    .then(() => ({ ...state })) // { status, latest, … } for callers like lib/updater.js
   return inflight
 }
 

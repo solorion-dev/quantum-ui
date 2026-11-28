@@ -709,3 +709,59 @@
 
 /* narrow phones: tighter segmented items so 5–6 options still fit */
 @media (max-width: 420px) { .segmented-item { padding: 0 calc(var(--u) * 2); } }
+
+/* Bottom navigation (mobile tab bar) ------------------------------------------------ */
+.bottom-nav {
+  --bn-h: 62px;
+  z-index: 40;
+  background: color-mix(in oklab, var(--surface) 90%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border-top: var(--border-w) solid var(--border);
+  transition: transform var(--dur-slow) var(--ease-emphasized), opacity var(--dur-base) var(--ease-standard);
+}
+.bottom-nav.is-fixed { position: fixed; left: 0; right: 0; bottom: 0; padding-bottom: env(safe-area-inset-bottom); }
+.bottom-nav.is-static { position: relative; }
+.bottom-nav.is-hidden { transform: translateY(calc(100% + 16px)); }
+.bottom-nav-list {
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: repeat(var(--bn-count, 4), minmax(0, 1fr));
+  height: var(--bn-h); max-width: 560px; margin: 0 auto; padding: 0 4px;
+}
+.bottom-nav-item {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 0; padding: 6px 2px; border: 0; background: transparent;
+  color: var(--fg-subtle); font: inherit; font-size: 11px; font-weight: 500; letter-spacing: .01em;
+  text-decoration: none; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
+  transition: color var(--dur-fast) var(--ease-standard);
+}
+.bottom-nav-item:hover { color: var(--fg-muted); }
+.bottom-nav-item.active { color: var(--fg); }
+.bottom-nav-item:focus-visible { outline: none; }
+.bottom-nav-item:focus-visible .bottom-nav-icon { box-shadow: 0 0 0 2px var(--ring); }
+.bottom-nav-item:disabled, .bottom-nav-item[aria-disabled='true'] { opacity: .4; cursor: default; pointer-events: none; }
+.bottom-nav-icon { position: relative; display: grid; place-items: center; width: min(56px, 100%); height: 30px; border-radius: var(--radius-full); }
+.bottom-nav-icon svg { width: 20px; height: 20px; stroke-width: 1.75; transition: transform var(--dur-spring) var(--ease-spring-bouncy), stroke-width var(--dur-fast) var(--ease-standard); }
+.bottom-nav-item.active .bottom-nav-icon svg { stroke-width: 2.1; }
+.bottom-nav-item:active .bottom-nav-icon svg { transform: scale(.86); }
+.bottom-nav-label { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.15; transition: opacity var(--dur-fast) var(--ease-standard), max-height var(--dur-base) var(--ease-out); max-height: 1.2em; }
+.bottom-nav.labels-active .bottom-nav-item:not(.active) .bottom-nav-label { opacity: 0; max-height: 0; }
+.bottom-nav.labels-none .bottom-nav-icon, .bottom-nav.labels-active .bottom-nav-item:not(.active) .bottom-nav-icon { height: 36px; }
+.bottom-nav-indicator { z-index: -1; border-radius: var(--radius-full); background: color-mix(in oklab, var(--fg) 9%, transparent); }
+.bottom-nav-badge {
+  position: absolute; top: 0; left: calc(50% + 5px);
+  min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px;
+  background: var(--danger); color: #fff; font-size: 10px; font-weight: 600; line-height: 16px; text-align: center;
+  font-variant-numeric: tabular-nums; box-shadow: 0 0 0 2px var(--surface);
+  animation: qm-pop-in var(--dur-spring) var(--ease-spring-bouncy) backwards;
+}
+.bottom-nav-dot { position: absolute; top: 4px; left: calc(50% + 7px); width: 8px; height: 8px; border-radius: 50%; background: var(--danger); box-shadow: 0 0 0 2px var(--surface); }
+/* floating pill */
+.bottom-nav.is-floating { background: transparent; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; pointer-events: none; padding: 0 12px 12px; }
+.bottom-nav.is-floating.is-fixed { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+.bottom-nav.is-floating .bottom-nav-list {
+  pointer-events: auto; max-width: 420px; padding: 0 6px; border-radius: var(--radius-full);
+  background: color-mix(in oklab, var(--surface) 92%, transparent);
+  -webkit-backdrop-filter: saturate(1.4) blur(14px); backdrop-filter: saturate(1.4) blur(14px);
+  border: var(--border-w) solid var(--border); box-shadow: var(--shadow-md);
+}
+@media (pointer: coarse) { .bottom-nav-item { font-size: 11.5px; } }

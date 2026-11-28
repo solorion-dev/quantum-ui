@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { RefreshCw, Bomb, Bell, ShieldCheck, Lock, Check, X, Globe, Zap } from 'lucide-react'
 import { Demo } from '../Demo'
 import {
-  Card, CardHeader, CardBody, Button, Badge, Alert, Skeleton, Select, Slider, Field, Segmented, DescriptionList, Input, Kbd,
+  Card, CardHeader, CardBody, Button, Badge, Alert, Skeleton, Select, Slider, Field, Segmented, DescriptionList, Input, Kbd, Switch,
   Form, FormField, FormSubmit, FormError, useZodForm, z
 } from '../../components/ui'
 import { useModels, keys, setDemoChaos, getDemoChaos } from '../../lib/query'
@@ -17,6 +17,7 @@ import { ErrorBoundary } from '../../components/system/ErrorBoundary'
 import { errorLog } from '../../lib/errors'
 import { AppVersion, AppVersionDetails, ChannelSwitcher, ChannelPill } from '../../components/system/AppVersion'
 import { BUILD, versionLabel, versionPayload } from '../../lib/version'
+import { UpdateBannerView, ReleaseNotesDialog } from '../../components/system/UpdatePopup'
 
 /* ---------------- Validated forms ---------------- */
 const agentSchema = z.object({
@@ -281,10 +282,50 @@ export function VersionDemo() {
         <div className="mid" style={{ margin: '0 auto', width: '100%' }}><AppVersionDetails /></div>
       </Demo>
 
+      <UpdatePopupDemo />
+
       <Demo title="/api/version payload" description="The shared schema from the Quantum Versioning & Build Standard. The frontend publishes the same fields in /version.json." stage="col"
         code={`// Node backends\nimport { resolveBuildInfo, payloadOf } from './scripts/versioning.mjs'\napp.get('/api/version', (req, res) => res.json(payloadOf(resolveBuildInfo('.'))))`}>
         <pre className="mono" style={{ margin: 0, fontSize: 'var(--fs-sm)', whiteSpace: 'pre-wrap', width: '100%' }}>{JSON.stringify(versionPayload(), null, 2)}</pre>
       </Demo>
     </>
+  )
+}
+
+const UPDATE_PHASES = [
+  { value: 'available', label: 'Available' },
+  { value: 'installing', label: 'Installing' },
+  { value: 'ready', label: 'Ready' },
+  { value: 'error', label: 'Failed' }
+]
+const DEMO_RELEASE = {
+  version: 'v2026.12.01.1-stable', name: 'Quantum v2026.12.01.1-stable', publishedAt: '2026-12-01T09:30:00Z', size: 2.3 * 1048576,
+  url: 'https://github.com/solorion-dev/quantum-ui/releases',
+  notes: '## Highlights\n\n- **Bottom navigation** on phones: four destinations plus More\n- Update popup with release notes and live install progress\n\n## Fixes\n\n- Faster cold start on Tritium'
+}
+
+function UpdatePopupDemo() {
+  const [phase, setPhase] = useState('available')
+  const [server, setServer] = useState(true)
+  const [notes, setNotes] = useState(false)
+  const [pct, setPct] = useState(0.42)
+  const next = { available: 'installing', installing: 'ready', ready: 'available', error: 'installing' }
+  return (
+    <Demo title="Update popup" description="New GitHub releases surface here: notes, install progress from the server updater, then reload. Without a server updater, Update becomes View release."
+      stage="col"
+      controls={<div className="row wrap" style={{ gap: 10 }}>
+        <Segmented size="sm" value={phase} onValueChange={setPhase} options={UPDATE_PHASES} />
+        <Switch size="sm" label="Server updater" checked={server} onCheckedChange={setServer} />
+        {phase === 'installing' && <Button size="sm" variant="outline" onClick={() => setPct((p) => (p >= 1 ? 0.1 : Math.min(1, p + 0.2)))}>+20%</Button>}
+      </div>}
+      code={`// in the app shell (already wired up)\n<UpdatePopup />\n\n// state + actions\nimport { useUpdater } from './lib/updater'\nconst u = useUpdater() // { phase, release, progress, server, check, install, reload, snooze, retry }`}>
+      <div style={{ width: '100%', borderRadius: 'var(--radius)', overflow: 'hidden', border: '1px solid var(--border)' }}>
+        <UpdateBannerView phase={phase} app="Quantum" release={DEMO_RELEASE} step="downloading" progress={phase === 'installing' ? pct : null}
+          error="checksum mismatch for quantum-v2026.12.01.1-stable.tar.gz" canInstall={server}
+          onInstall={() => setPhase(server ? 'installing' : phase)} onLater={() => toast('Hidden for 6 hours')} onReload={() => toast('Reloading onto the new version')}
+          onRetry={() => setPhase(next.error)} onNotes={() => setNotes(true)} />
+      </div>
+      <ReleaseNotesDialog open={notes} onOpenChange={setNotes} release={DEMO_RELEASE} />
+    </Demo>
   )
 }

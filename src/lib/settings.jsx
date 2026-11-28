@@ -93,6 +93,10 @@ export const DEFAULTS = {
     systemPrompt: `You are ${APP.brand.app}, the local AI assistant hosted by ${APP.brand.org} on the ${APP.brand.host} server. Be concise and precise.`
   },
   locale: 'auto', // 'auto' follows the browser; otherwise a key of LOCALES
+  updates: {
+    auto: true, // install new releases automatically through the server updater, then offer a reload
+    token: '' // only needed when the server updater runs with UPDATER_TOKEN
+  },
   auth: {
     required: false, // when true, every app route needs a signed-in session
     provider: 'demo', // demo | http
@@ -113,6 +117,7 @@ function load() {
       brand: { ...DEFAULTS.brand, ...(raw.brand || {}) },
       server: { ...DEFAULTS.server, ...(raw.server || {}) },
       auth: { ...DEFAULTS.auth, ...(raw.auth || {}) },
+      updates: { ...DEFAULTS.updates, ...(raw.updates || {}) },
       // backward compatibility: the old boolean reduceMotion becomes motion: 'reduce'
       ...(raw.motion == null && raw.reduceMotion != null ? { motion: raw.reduceMotion ? 'reduce' : 'system' } : null)
     }
@@ -238,7 +243,8 @@ export function SettingsProvider({ children }) {
         ...next,
         brand: { ...prev.brand, ...(next.brand || {}) },
         server: { ...prev.server, ...(next.server || {}) },
-        auth: { ...prev.auth, ...(next.auth || {}) }
+        auth: { ...prev.auth, ...(next.auth || {}) },
+        updates: { ...prev.updates, ...(next.updates || {}) }
       }
     })
   }, [])
@@ -272,7 +278,8 @@ export const SECTION_KEYS = {
   brand: ['brand'],
   server: ['server'],
   access: ['auth'],
-  region: ['locale']
+  region: ['locale'],
+  updates: ['updates']
 }
 
 export function useSettings() {

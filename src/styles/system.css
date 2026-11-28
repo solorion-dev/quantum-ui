@@ -73,6 +73,8 @@
 .about-status.tone-success svg { color: var(--success); }
 .about-status.tone-warning { border-color: color-mix(in oklab, var(--warning) 45%, var(--border)); }
 .about-status.tone-warning svg { color: var(--warning); }
+.about-status.tone-danger { border-color: color-mix(in oklab, var(--danger) 45%, var(--border)); }
+.about-status.tone-danger svg { color: var(--danger); }
 .about-status .subtle { font-size: var(--fs-xs); }
 .about-libs { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 6px; }
 .about-lib {

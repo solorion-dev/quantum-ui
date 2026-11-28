@@ -16,7 +16,7 @@ export const DEMOS = {
   alert: Fb.AlertDemo, toast: Fb.ToastDemo, dialog: Fb.DialogDemo, 'alert-dialog': Fb.AlertDialogDemo, sheet: Fb.SheetDemo, drawer: Fb.DrawerDemo,
   popover: Fb.PopoverDemo, tooltip: Fb.TooltipDemo, 'hover-card': Fb.HoverCardDemo,
   tabs: N.TabsDemo, accordion: N.AccordionDemo, breadcrumb: N.BreadcrumbDemo, pagination: N.PaginationDemo, stepper: N.StepperDemo,
-  dropdown: N.DropdownDemo, 'context-menu': N.ContextMenuDemo, command: N.CommandDemo, sidebar: N.SidebarDemo,
+  dropdown: N.DropdownDemo, 'context-menu': N.ContextMenuDemo, command: N.CommandDemo, 'bottom-nav': N.BottomNavDemo, sidebar: N.SidebarDemo,
   resizable: N.ResizableDemo, 'scroll-area': N.ScrollAreaDemo, carousel: N.CarouselDemo, separator: N.SeparatorDemo,
   validation: S.ValidationDemo, data: S.DataDemo, notifications: S.NotificationsDemo, i18n: S.I18nDemo, access: S.AccessDemo, errors: S.ErrorsDemo, version: S.VersionDemo,
   'motion-presets': M.MotionPresetsDemo, 'motion-tokens': M.MotionTokensDemo, 'motion-scroll': M.MotionScrollDemo, 'motion-presence': M.MotionPresenceDemo,

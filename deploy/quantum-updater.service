@@ -1,0 +1,42 @@
+# Quantum auto-updater on Tritium: serves /api/update for the app's update popup and checks
+# GitHub Releases every 30 minutes (updates.intervalMinutes in version.config.json).
+#
+#   sudo cp deploy/quantum-updater.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now quantum-updater
+#   journalctl -u quantum-updater -f
+#
+# Needs Node 18+ and tar. The script is self-contained: copying scripts/updater.mjs and
+# version.config.json to /opt/quantum-updater/ is enough (no npm install).
+[Unit]
+Description=Quantum auto-updater (GitHub Releases → /srv/quantum/current)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=quantum
+Group=quantum
+WorkingDirectory=/opt/quantum-updater
+ExecStart=/usr/bin/node /opt/quantum-updater/scripts/updater.mjs serve --root /srv/quantum
+Environment=QUANTUM_UPDATE_ROOT=/srv/quantum
+Environment=UPDATER_HOST=127.0.0.1
+Environment=UPDATER_PORT=8787
+# Install new releases as soon as they're published, without waiting for someone to press Update:
+#Environment=UPDATER_AUTO=1
+# Optional: require "Authorization: Bearer <token>" for POST /check and /apply
+# (enter the same token in Settings → About → Updates):
+#Environment=UPDATER_TOKEN=change-me
+# Optional: higher GitHub API rate limit / private repository:
+#Environment=GITHUB_TOKEN=github_pat_...
+Restart=on-failure
+RestartSec=5
+
+# Hardening: the updater only writes to its release root.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/srv/quantum
+
+[Install]
+WantedBy=multi-user.target

@@ -23,6 +23,7 @@ const en = {
   'forbidden.title': 'You don’t have access', 'forbidden.desc': 'Your role ({role}) is missing the “{perm}” permission.',
   'forbidden.switch': 'Change demo role',
   'update.available': 'A new version of {app} is available.', 'update.later': 'Later', 'update.reload': 'Reload',
+  'update.availableVersion': '{app} {version} is available.', 'update.whatsNew': 'What’s new', 'update.install': 'Update', 'update.downloading': 'Downloading update… {pct}%', 'update.installing': 'Installing update…', 'update.ready': '{app} {version} is installed. Reload to start using it.', 'update.failed': 'Update failed: {error}', 'update.retry': 'Retry', 'update.viewRelease': 'View release', 'nav.more': 'More',
   'welcome.title': 'Welcome to {app}', 'welcome.desc': 'Press ⌘K to jump anywhere. Customize everything in Settings.'
 }
 
@@ -46,6 +47,7 @@ const es = {
   'error.tryAgain': 'Intentar de nuevo', 'error.details': 'Detalles técnicos',
   'forbidden.title': 'No tienes acceso', 'forbidden.desc': 'A tu rol ({role}) le falta el permiso «{perm}».', 'forbidden.switch': 'Cambiar rol de demostración',
   'update.available': 'Hay una nueva versión de {app}.', 'update.later': 'Más tarde', 'update.reload': 'Recargar',
+  'update.availableVersion': '{app} {version} está disponible.', 'update.whatsNew': 'Novedades', 'update.install': 'Actualizar', 'update.downloading': 'Descargando actualización… {pct}%', 'update.installing': 'Instalando actualización…', 'update.ready': '{app} {version} está instalado. Recarga para empezar a usarlo.', 'update.failed': 'Error al actualizar: {error}', 'update.retry': 'Reintentar', 'update.viewRelease': 'Ver versión', 'nav.more': 'Más',
   'welcome.title': 'Bienvenido a {app}', 'welcome.desc': 'Pulsa ⌘K para ir a cualquier parte. Personaliza todo en Ajustes.'
 }
 
@@ -69,6 +71,7 @@ const fr = {
   'error.tryAgain': 'Réessayer', 'error.details': 'Détails techniques',
   'forbidden.title': 'Accès refusé', 'forbidden.desc': 'Votre rôle ({role}) n’a pas la permission « {perm} ».', 'forbidden.switch': 'Changer de rôle (démo)',
   'update.available': 'Une nouvelle version de {app} est disponible.', 'update.later': 'Plus tard', 'update.reload': 'Recharger',
+  'update.availableVersion': '{app} {version} est disponible.', 'update.whatsNew': 'Nouveautés', 'update.install': 'Mettre à jour', 'update.downloading': 'Téléchargement de la mise à jour… {pct} %', 'update.installing': 'Installation de la mise à jour…', 'update.ready': '{app} {version} est installé. Rechargez pour l’utiliser.', 'update.failed': 'Échec de la mise à jour : {error}', 'update.retry': 'Réessayer', 'update.viewRelease': 'Voir la version', 'nav.more': 'Plus',
   'welcome.title': 'Bienvenue dans {app}', 'welcome.desc': 'Appuyez sur ⌘K pour aller n’importe où. Personnalisez tout dans Réglages.'
 }
 
@@ -92,6 +95,7 @@ const de = {
   'error.tryAgain': 'Erneut versuchen', 'error.details': 'Technische Details',
   'forbidden.title': 'Kein Zugriff', 'forbidden.desc': 'Deiner Rolle ({role}) fehlt die Berechtigung „{perm}“.', 'forbidden.switch': 'Demo-Rolle ändern',
   'update.available': 'Eine neue Version von {app} ist verfügbar.', 'update.later': 'Später', 'update.reload': 'Neu laden',
+  'update.availableVersion': '{app} {version} ist verfügbar.', 'update.whatsNew': 'Neuigkeiten', 'update.install': 'Aktualisieren', 'update.downloading': 'Update wird geladen… {pct} %', 'update.installing': 'Update wird installiert…', 'update.ready': '{app} {version} ist installiert. Neu laden, um es zu verwenden.', 'update.failed': 'Update fehlgeschlagen: {error}', 'update.retry': 'Erneut versuchen', 'update.viewRelease': 'Release ansehen', 'nav.more': 'Mehr',
   'welcome.title': 'Willkommen bei {app}', 'welcome.desc': 'Drücke ⌘K, um überall hinzuspringen. Passe alles in den Einstellungen an.'
 }
 

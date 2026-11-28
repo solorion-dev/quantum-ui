@@ -39,6 +39,15 @@ export const DEFAULT_CONFIG = {
     branches: { main: 'stable', master: 'stable', staging: 'rc', 'rc/*': 'rc', 'exp/*': 'exp', 'feat/*': 'exp', '*': 'dev' },
     noGit: 'dev',
     urls: {}
+  },
+  updates: {
+    provider: 'github',
+    repo: null,
+    api: 'https://api.github.com',
+    asset: '{id}-{version}.tar.gz',
+    endpoint: '/api/update',
+    intervalMinutes: 30,
+    keepReleases: 3
   }
 }
 const LEGACY_CHANNEL = { development: 'dev', experimental: 'exp', 'release-candidate': 'rc', production: 'stable' }
@@ -57,7 +66,8 @@ export function loadConfig(dir) {
     ...DEFAULT_CONFIG,
     ...user,
     formats: { ...DEFAULT_CONFIG.formats, ...(user.formats || {}) },
-    channels: { ...DEFAULT_CONFIG.channels, ...(user.channels || {}) }
+    channels: { ...DEFAULT_CONFIG.channels, ...(user.channels || {}) },
+    updates: { ...DEFAULT_CONFIG.updates, ...(user.updates || {}) }
   }
 }
 
@@ -160,6 +170,8 @@ export function resolveBuildInfo(dir = process.cwd(), { mode = 'production', com
     mode,
     dev: command === 'serve',
     channels: { order: config.channels.order, urls: config.channels.urls || {} },
+    // auto-update settings for the browser (UPDATES_REPO / UPDATES_API env override them, e.g. for staging or tests)
+    updates: (({ $comment, ...u }) => ({ ...u, repo: process.env.UPDATES_REPO || u.repo, api: process.env.UPDATES_API || u.api }))(config.updates),
     ...extra
   }
 }

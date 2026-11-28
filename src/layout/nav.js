@@ -1,5 +1,5 @@
 import { Globe, LogIn, FileQuestion, Component, Settings, Palette } from 'lucide-react'
-import { MODULES, NAV_SECTIONS, FEATURES } from '../app.config'
+import { MODULES, NAV_SECTIONS, FEATURES, BOTTOM_NAV } from '../app.config'
 
 const toItem = (m) => ({ to: m.path, label: m.label, labelKey: m.labelKey, icon: m.icon, end: m.end, badge: m.badge, permission: m.permission, id: m.id })
 
@@ -21,3 +21,10 @@ export const PAGES_NAV = [
 export const KIT_NAV = { to: '/kit', label: 'Components', labelKey: 'nav.components', icon: Component }
 export const SETTINGS_NAV = { to: '/settings', label: 'Settings', labelKey: 'nav.settings', icon: Settings }
 export const THEME_NAV = { to: '/settings?tab=appearance', label: 'Theme', icon: Palette }
+
+/** Bottom tab bar destinations (app.config BOTTOM_NAV), resolved to nav items. */
+export const BOTTOM_NAV_ITEMS = (BOTTOM_NAV || [])
+  .map((id) => MODULES.find((m) => m.id === id))
+  .filter((m) => m && (!m.feature || FEATURES[m.feature]))
+  .slice(0, 4)
+  .map(toItem)

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Command } from 'cmdk'
-import { User, Settings, LogOut, Copy, Scissors, Clipboard, Trash2, Share2, Download, MoreHorizontal, Pencil, FolderOpen, RefreshCw, MessageSquare, Server, Boxes, Search, LayoutDashboard, Bot, Sun, Moon, Archive, Star, Bell, Cpu } from 'lucide-react'
+import { House, Compass, Plus, Inbox, CircleUser, User, Settings, LogOut, Copy, Scissors, Clipboard, Trash2, Share2, Download, MoreHorizontal, Pencil, FolderOpen, RefreshCw, MessageSquare, Server, Boxes, Search, LayoutDashboard, Bot, Sun, Moon, Archive, Star, Bell, Cpu } from 'lucide-react'
 import { Demo } from '../Demo'
-import { Tabs, Accordion, Breadcrumb, Pagination, Stepper, DropdownMenu, ContextMenu, Button, Card, CardBody, ScrollArea, Carousel, PanelGroup, Panel, ResizeHandle, Separator, Badge, Kbd, Avatar, Stat } from '../../components/ui'
+import { Tabs, Accordion, Breadcrumb, Pagination, Stepper, DropdownMenu, ContextMenu, Button, Card, CardBody, ScrollArea, Carousel, PanelGroup, Panel, ResizeHandle, Separator, Badge, Kbd, Avatar, Stat, BottomNav, Segmented, Switch, Field } from '../../components/ui'
 import { HorizonMark } from '../../components/brand/Logo'
 import { MEMORIES, AGENTS } from '../../lib/quantum'
 
@@ -166,6 +166,90 @@ export function CommandDemo() {
         </div>
       </div>
     </Demo>
+  )
+}
+
+const BN_ITEMS = [
+  { value: 'home', label: 'Home', icon: House },
+  { value: 'explore', label: 'Explore', icon: Compass },
+  { value: 'chat', label: 'Chat', icon: MessageSquare },
+  { value: 'inbox', label: 'Inbox', icon: Inbox },
+  { value: 'me', label: 'Profile', icon: CircleUser }
+]
+const BN_CODE = `import { BottomNav } from '../components/ui'
+import { House, Compass, MessageSquare, Inbox, CircleUser } from 'lucide-react'
+
+// Router links: the active tab follows the URL
+<BottomNav items={[
+  { to: '/app', label: 'Home', icon: House, end: true },
+  { to: '/app/explore', label: 'Explore', icon: Compass },
+  { to: '/app/chat', label: 'Chat', icon: MessageSquare, badge: 3 },
+  { to: '/app/inbox', label: 'Inbox', icon: Inbox, dot: true },
+  { to: '/app/me', label: 'Profile', icon: CircleUser }
+]} hideOnScroll />
+
+// Or controlled, without the router
+<BottomNav value={tab} onValueChange={setTab} labels="active" variant="floating" items={[…]} />`
+
+function PhoneFrame({ children, scrollRef, height = 440 }) {
+  return (
+    <div className="bn-phone" style={{ height }}>
+      <div className="bn-phone-screen" ref={scrollRef}>{children}</div>
+    </div>
+  )
+}
+function PhoneContent({ title, rows = 6 }) {
+  return (
+    <div className="bn-phone-content">
+      <div className="bn-phone-title">{title}</div>
+      {Array.from({ length: rows }, (_, i) => (
+        <div key={i} className="bn-phone-row">
+          <Avatar name={['Ada Lovelace', 'Alan Turing', 'Grace Hopper', 'Linus T', 'Katherine J', 'Edsger D', 'Barbara L', 'Ken T'][i % 8]} size={32} />
+          <div className="grow" style={{ minWidth: 0 }}>
+            <div className="bn-phone-line" style={{ width: `${60 + ((i * 17) % 30)}%` }} />
+            <div className="bn-phone-line subtle" style={{ width: `${35 + ((i * 23) % 40)}%` }} />
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function BottomNavDemo() {
+  const [tab, setTab] = useState('home')
+  const [labels, setLabels] = useState('always')
+  const [variant, setVariant] = useState('bar')
+  const [badges, setBadges] = useState(true)
+  const [count, setCount] = useState(5)
+  const [scroller, setScroller] = useState(null)
+  const [tab2, setTab2] = useState('home')
+  const items = (n) => BN_ITEMS.slice(0, n).map((it) => ({ ...it, badge: badges && it.value === 'chat' ? 3 : undefined, dot: badges && it.value === 'inbox' }))
+  const current = BN_ITEMS.find((i) => i.value === tab)
+  return (
+    <>
+      <Demo title="Playground" description="Tap the tabs: the indicator slides between them. On phones the real app shows this bar below 760px." code={BN_CODE} stage="col"
+        controls={<>
+          <Field label="Labels"><Segmented value={labels} onValueChange={setLabels} options={[{ value: 'always', label: 'Always' }, { value: 'active', label: 'Active' }, { value: 'none', label: 'Icons' }]} /></Field>
+          <Field label="Style"><Segmented value={variant} onValueChange={setVariant} options={[{ value: 'bar', label: 'Bar' }, { value: 'floating', label: 'Floating' }]} /></Field>
+          <Field label="Tabs"><Segmented value={String(count)} onValueChange={(v) => { setCount(Number(v)); if (BN_ITEMS.findIndex((i) => i.value === tab) >= Number(v)) setTab('home') }} options={[{ value: '3', label: '3' }, { value: '4', label: '4' }, { value: '5', label: '5' }]} /></Field>
+          <Switch checked={badges} onCheckedChange={setBadges} label="Badges" />
+        </>}>
+        <PhoneFrame>
+          <PhoneContent title={current?.label} rows={4} />
+          <div className="bn-phone-dock">
+            <BottomNav position="static" value={tab} onValueChange={setTab} labels={labels} variant={variant} items={items(count)} label="Demo tabs" />
+          </div>
+        </PhoneFrame>
+      </Demo>
+      <Demo title="Hide on scroll" description="Scroll the screen: the bar slides away while you scroll down and comes back as soon as you scroll up or reach the end." stage="col">
+        <PhoneFrame scrollRef={setScroller}>
+          <PhoneContent title="Activity" rows={16} />
+          <div className="bn-phone-dock sticky">
+            <BottomNav position="static" value={tab2} onValueChange={setTab2} hideOnScroll={scroller || false} items={BN_ITEMS.slice(0, 4)} label="Scrolling demo tabs" />
+          </div>
+        </PhoneFrame>
+      </Demo>
+    </>
   )
 }
 

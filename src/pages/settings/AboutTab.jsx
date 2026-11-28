@@ -2,14 +2,16 @@
    channel switcher, diagnostics, licenses. */
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { RefreshCw, Copy, Check, ArrowUpCircle, ExternalLink } from 'lucide-react'
-import { Card, CardHeader, CardBody, Button, Badge, Alert } from '../../components/ui'
+import { RefreshCw, Copy, Check, ArrowUpCircle, ExternalLink, Server, Github, Sparkles, RotateCcw } from 'lucide-react'
+import { Card, CardHeader, CardBody, Button, Badge, Alert, Switch, Field, Input } from '../../components/ui'
 import { BrandMark } from '../../components/brand/Logo'
 import { useSettings } from '../../lib/settings'
 import { useI18n } from '../../lib/i18n'
 import { BUILD, diagnostics, useVersionCheck } from '../../lib/version'
 import { AppVersion, AppVersionDetails, ChannelSwitcher } from '../../components/system/AppVersion'
 import { usePwa } from '../../lib/pwa'
+import { useUpdater, UPDATES_CONFIG } from '../../lib/updater'
+import { ReleaseNotesDialog } from '../../components/system/UpdatePopup'
 import { LIBS } from '../../kit/meta'
 
 const DL = ({ items }) => (
@@ -34,17 +36,19 @@ function useRuntime() {
 }
 
 export default function AboutTab() {
-  const { settings } = useSettings()
+  const { settings, update } = useSettings()
   const { format } = useI18n()
   const v = useVersionCheck()
+  const u = useUpdater()
+  const [notes, setNotes] = useState(false)
   const pwa = usePwa()
   const rt = useRuntime()
   const [copied, setCopied] = useState(false)
 
   const checkNow = async () => {
-    await v.check()
-    const swWaiting = await pwa.checkSW()
-    if (swWaiting) toast('Update ready', { description: 'Reload to switch to the new version.', action: { label: 'Reload', onClick: pwa.update } })
+    const r = await u.check({ manual: true })
+    if (r.phase === 'current') toast.success('You’re on the latest version', { description: r.githubError ? `GitHub: ${r.githubError}` : undefined })
+    else if (r.phase === 'ready') toast('Update ready', { description: 'Reload to switch to the new version.', action: { label: 'Reload', onClick: u.reload } })
   }
   const copyDiag = async () => {
     const text = diagnostics({
@@ -57,12 +61,17 @@ export default function AboutTab() {
     catch { toast.error('Clipboard unavailable') }
   }
 
-  const status = pwa.needRefresh || v.status === 'outdated'
-    ? { tone: 'warning', text: v.latest && v.latest.version !== BUILD.version ? `${v.latest.version} is available` : 'A newer build is available' }
-    : v.status === 'current' ? { tone: 'success', text: 'You’re on the latest version' }
-    : v.status === 'checking' ? { tone: 'info', text: 'Checking for updates…' }
-    : v.status === 'error' ? { tone: 'info', text: `Update check unavailable (${v.error})` }
+  const rv = u.release?.version
+  const status = u.phase === 'ready' ? { tone: 'warning', text: rv && rv !== BUILD.version ? `${rv} is installed, reload to use it` : 'A newer build is installed, reload to use it' }
+    : u.phase === 'installing' ? { tone: 'info', text: u.step === 'downloading' && u.progress != null ? `Downloading ${rv}… ${Math.round(u.progress * 100)}%` : `Installing ${rv}…` }
+    : u.phase === 'available' ? { tone: 'warning', text: `${rv} is available` }
+    : u.phase === 'error' ? { tone: 'danger', text: `Update failed: ${u.error}` }
+    : u.phase === 'current' ? { tone: 'success', text: 'You’re on the latest version' }
+    : u.phase === 'checking' ? { tone: 'info', text: 'Checking for updates…' }
+    : v.status === 'error' && !u.configured ? { tone: 'info', text: `Update check unavailable (${v.error})` }
     : null
+  const spinning = u.phase === 'checking' || u.phase === 'installing'
+  const srv = u.server
 
   return (
     <div className="stack lg">
@@ -85,20 +94,53 @@ export default function AboutTab() {
           {status && (
             <div className={`about-status tone-${status.tone}`}>
               <span className="row" style={{ gap: 8 }}>
-                {status.tone === 'warning' ? <ArrowUpCircle /> : status.tone === 'success' ? <Check /> : <RefreshCw className={v.status === 'checking' ? 'spin' : undefined} />}
+                {status.tone === 'warning' ? <ArrowUpCircle /> : status.tone === 'success' ? <Check /> : <RefreshCw className={spinning ? 'spin' : undefined} />}
                 {status.text}
               </span>
-              {v.checkedAt && <span className="subtle">checked {format.relative(v.checkedAt)}</span>}
+              {(u.checkedAt || v.checkedAt) && <span className="subtle">checked {format.relative(u.checkedAt || v.checkedAt)}</span>}
             </div>
           )}
           <div className="row wrap" style={{ marginTop: 14 }}>
-            {(pwa.needRefresh || v.status === 'outdated')
-              ? <Button variant="primary" onClick={() => (pwa.needRefresh ? pwa.update() : location.reload())}><ArrowUpCircle />Update now</Button>
-              : <Button variant="outline" onClick={checkNow} loading={v.status === 'checking'}><RefreshCw />Check for updates</Button>}
+            {u.phase === 'ready' ? <Button variant="primary" onClick={u.reload}><ArrowUpCircle />Reload now</Button>
+              : u.phase === 'available' ? (srv?.available
+                ? <Button variant="primary" onClick={u.install}><ArrowUpCircle />Update now</Button>
+                : <Button variant="primary" onClick={u.install}><ExternalLink />View release</Button>)
+              : u.phase === 'error' ? <Button variant="primary" onClick={u.retry}><RotateCcw />Retry</Button>
+              : <Button variant="outline" onClick={checkNow} loading={spinning} disabled={u.phase === 'installing'}><RefreshCw />Check for updates</Button>}
+            {u.release?.notes && <Button variant="ghost" onClick={() => setNotes(true)}><Sparkles />What’s new</Button>}
             <Button variant="ghost" onClick={copyDiag}>{copied ? <Check /> : <Copy />}Copy diagnostics</Button>
           </div>
         </CardBody>
       </Card>
+
+      <Card>
+        <CardHeader title="Updates" description={u.repo ? <>New versions are published as GitHub releases of <a href={`https://github.com/${u.repo}/releases`} target="_blank" rel="noreferrer" className="mono">{u.repo}</a>.</> : 'Set updates.repo in version.config.json to enable update checks.'} />
+        <CardBody style={{ paddingTop: 0 }}>
+          <DL items={[
+            ['Source', <span className="row" style={{ gap: 6 }}><Github style={{ width: 14 }} />GitHub releases · {u.channel} channel</span>],
+            ['Latest release', u.release ? <span className="row wrap" style={{ gap: 6 }}><a href={u.release.url} target="_blank" rel="noreferrer" className="mono">{u.release.version}</a>{u.release.publishedAt && <span className="subtle">{format.relative(u.release.publishedAt)}</span>}</span> : u.githubError ? <span className="subtle">{u.githubError}</span> : <span className="subtle">{u.phase === 'checking' || u.phase === 'idle' ? 'Checking…' : 'None published yet'}</span>],
+            ['Server updater', srv?.available
+              ? <span className="row wrap" style={{ gap: 6 }}><Badge tone="success" variant="outline" dot>connected</Badge><span className="mono subtle">{srv.deployed?.version || 'nothing deployed'}{srv.auto ? ' · auto-install' : ''}</span></span>
+              : <span className="row wrap" style={{ gap: 6 }}><Badge variant="outline">not found</Badge><span className="subtle">updates link to the release page</span></span>],
+            srv?.history?.length > 0 && ['Last install', <span className="mono">{srv.history[0].version} · {format.relative(srv.history[0].at)}</span>]
+          ]} />
+          <div className="stack" style={{ gap: 14 }}>
+            <Switch label="Install updates automatically" description="When the server updater is connected, new releases are installed in the background and you only get asked to reload."
+              checked={settings.updates?.auto !== false} onCheckedChange={(auto) => update({ updates: { auto } })} />
+            {(srv?.auth || settings.updates?.token) && (
+              <Field label="Updater token" hint="The server updater was started with UPDATER_TOKEN. Stored only in this browser.">
+                <Input type="password" autoComplete="off" value={settings.updates?.token || ''} onChange={(e) => update({ updates: { token: e.target.value } })} placeholder="Bearer token" />
+              </Field>
+            )}
+          </div>
+          {BUILD.dev && !srv?.available && (
+            <div className="subtle" style={{ fontSize: 'var(--fs-sm)', marginTop: 12 }}>
+              <Server style={{ width: 13, verticalAlign: '-2px' }} /> On Tritium, run <code className="mono">node scripts/updater.mjs serve</code> and proxy <code className="mono">{UPDATES_CONFIG.endpoint}</code> to it (see README → Auto-updates).
+            </div>
+          )}
+        </CardBody>
+      </Card>
+      <ReleaseNotesDialog open={notes} onOpenChange={setNotes} release={u.release} />
 
       <Card>
         <CardHeader title="Build" description="Generated automatically: the version is stamped on every git commit, and the build string is added when the app is built." />

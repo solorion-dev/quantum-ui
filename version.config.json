@@ -25,5 +25,16 @@
     },
     "noGit": "dev",
     "urls": {}
+  },
+
+  "updates": {
+    "$comment": "Auto-updates from GitHub Releases. CI publishes a release per pushed version (.github/workflows/release.yml); scripts/updater.mjs installs it on the server; the app's update popup drives it through `endpoint`.",
+    "provider": "github",
+    "repo": "solorion-dev/quantum-ui",
+    "api": "https://api.github.com",
+    "asset": "{id}-{version}.tar.gz",
+    "endpoint": "/api/update",
+    "intervalMinutes": 30,
+    "keepReleases": 3
   }
 }

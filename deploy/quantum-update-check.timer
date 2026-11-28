@@ -1,0 +1,13 @@
+# Alternative to the long-running service: install new releases on a timer (no update popup API).
+#   sudo cp deploy/quantum-update-check.* /etc/systemd/system/ && sudo systemctl enable --now quantum-update-check.timer
+[Unit]
+Description=Install new Quantum releases every 30 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=30min
+RandomizedDelaySec=2min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

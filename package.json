@@ -13,7 +13,9 @@
     "version:info": "node scripts/version.mjs",
     "version:stamp": "node scripts/version.mjs stamp",
     "version:env": "node scripts/version.mjs env",
-    "version:tag": "node scripts/version.mjs tag"
+    "version:tag": "node scripts/version.mjs tag",
+    "release:package": "node scripts/updater.mjs package",
+    "updater": "node scripts/updater.mjs"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
