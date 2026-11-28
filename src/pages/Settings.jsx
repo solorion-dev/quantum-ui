@@ -1,8 +1,8 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Palette, Type, LayoutGrid, Sparkle, Server, Wrench, Check, Sun, Moon, Monitor, RotateCcw, Upload, Download, Trash2, Plug, Eye, EyeOff, Copy, ImageUp, ShieldCheck, Languages, LogOut, BellRing, Info } from 'lucide-react'
-import { useSettings, PALETTES, ACCENTS, FONTS, DENSITIES, DEFAULTS } from '../lib/settings'
+import { Palette, Type, LayoutGrid, Waves, Play, Sparkle, Server, Wrench, Check, Sun, Moon, Monitor, RotateCcw, Upload, Download, Trash2, Plug, Eye, EyeOff, Copy, ImageUp, ShieldCheck, Languages, LogOut, BellRing, Info } from 'lucide-react'
+import { useSettings, PALETTES, ACCENTS, FONTS, DENSITIES, DEFAULTS, resolveMotion } from '../lib/settings'
 import { testConnection } from '../lib/quantum'
 import { useAuth, ROLES, PERMISSIONS, ADAPTERS, roleCan } from '../lib/auth'
 import { useI18n, LOCALES, resolveLocale } from '../lib/i18n'
@@ -10,11 +10,13 @@ import { requestSystemPermission, systemPermission, notify } from '../lib/notifi
 import { PageHeader, Card, CardHeader, CardBody, CardFooter, Button, Badge, Select, Slider, Switch, Segmented, Field, Input, InputGroup, Textarea, AlertDialog, Alert, Progress, Avatar, Checkbox, CodeBlock, cx } from '../components/ui'
 import { BrandMark, HorizonMark, Wordmark } from '../components/brand/Logo'
 import AboutTab from './settings/AboutTab'
+import { Stagger, Loader, AnimatedNumber, StatusIcon, Swap } from '../motion'
 
 const TABS = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
   { id: 'typography', label: 'Typography', icon: Type },
   { id: 'layout', label: 'Layout & sizing', icon: LayoutGrid },
+  { id: 'motion', label: 'Motion', icon: Waves },
   { id: 'brand', label: 'Brand', icon: Sparkle },
   { id: 'server', label: 'Server', icon: Server },
   { id: 'access', label: 'Account & access', icon: ShieldCheck },
@@ -54,7 +56,7 @@ function SectionCard({ title, description, section, children }) {
 const chip = (h, s, l) => `hsl(${h} ${s}% ${l}%)`
 
 function Appearance() {
-  const { settings: s, update } = useSettings()
+  const { settings: s, update, setMode } = useSettings()
   return (
     <div className="stack lg">
       <SectionCard title="Theme" description="Light, dark or follow your OS." section="appearance">
@@ -64,7 +66,7 @@ function Appearance() {
               const dark = k === 'dark'
               const bg = dark ? '#151515' : '#fafafa', side = dark ? '#1d1d1d' : '#f0f0f0', line = dark ? '#3a3a3a' : '#d8d8d8', body = dark ? '#1a1a1a' : '#ffffff'
               return (
-                <button key={k} className="choice mode-card" aria-pressed={s.mode === k} onClick={() => update({ mode: k })}>
+                <button key={k} className="choice mode-card" aria-pressed={s.mode === k} onClick={(e) => setMode(k, e)}>
                   <div className="mode-thumb" style={{ background: k === 'system' ? 'linear-gradient(135deg, #fafafa 50%, #151515 50%)' : bg }}>
                     <div className="side" style={{ background: k === 'system' ? 'transparent' : side }} />
                     <div className="body" style={{ background: k === 'system' ? 'transparent' : body }}>
@@ -164,8 +166,55 @@ function LayoutTab() {
       <Row label="Shadows"><Segmented value={s.shadow} onValueChange={(v) => update({ shadow: v })} options={[{ value: 'none', label: 'None' }, { value: 'subtle', label: 'Subtle' }, { value: 'soft', label: 'Soft' }]} /></Row>
       <Row label="Sidebar width"><SliderRow value={s.sidebarWidth} min={208} max={320} step={4} onChange={(v) => update({ sidebarWidth: v })} fmt={(v) => `${v}px`} label="Sidebar width" /></Row>
       <Row label="Content width" desc="Maximum width of page content."><SliderRow value={s.contentWidth} min={960} max={1680} step={20} onChange={(v) => update({ contentWidth: v })} fmt={(v) => `${v}px`} label="Content width" /></Row>
-      <Row label="Reduce motion" desc="Minimize animations and transitions."><Switch checked={s.reduceMotion} onCheckedChange={(v) => update({ reduceMotion: v })} aria-label="Reduce motion" /></Row>
     </SectionCard>
+  )
+}
+
+const MOTION_DESC = {
+  full: 'Every animation: entrances, springs, page transitions and hover effects.',
+  reduce: 'Short fades and colour changes only. No sliding, zooming, parallax or looping decoration.',
+  off: 'No animation. Loading indicators keep moving so you can tell work is in progress.'
+}
+function MotionTab() {
+  const { settings: s, update } = useSettings()
+  const [demo, setDemo] = useState(0)
+  const motion = s.motion ?? 'system'
+  const effective = resolveMotion(s)
+  const statuses = ['loading', 'success', 'error']
+  return (
+    <div className="stack lg">
+      <SectionCard title="Motion" description="How much the interface animates. Applies to every page and component." section="motion">
+        <Row label="Animation" desc={motion === 'system' ? `Following your device: ${effective === 'full' ? 'full motion' : 'reduced motion'}. ${MOTION_DESC[effective]}` : MOTION_DESC[motion]} stacked>
+          <Segmented value={motion} onValueChange={(v) => update({ motion: v })} aria-label="Animation level"
+            options={[{ value: 'system', label: 'System' }, { value: 'full', label: 'Full' }, { value: 'reduce', label: 'Reduced' }, { value: 'off', label: 'Off' }]} />
+        </Row>
+        <Row label="Speed" desc="Scales every duration.">
+          <Segmented value={String(s.motionSpeed ?? 1)} onValueChange={(v) => update({ motionSpeed: Number(v) })} aria-label="Animation speed"
+            options={[{ value: '0.7', label: 'Brisk' }, { value: '1', label: 'Standard' }, { value: '1.4', label: 'Relaxed' }]} />
+        </Row>
+        <Row label="Page transition" desc="Played when you move between pages." stacked>
+          <Segmented value={s.pageTransition || 'rise'} onValueChange={(v) => update({ pageTransition: v })} aria-label="Page transition"
+            options={['fade', 'rise', 'slide', 'scale', 'blur', 'none'].map((v) => ({ value: v, label: v[0].toUpperCase() + v.slice(1) }))} />
+        </Row>
+      </SectionCard>
+      <Card>
+        <CardHeader title="Preview" description="Replays with your current settings." action={<Button variant="outline" size="sm" onClick={() => setDemo((n) => n + 1)}><Play />Replay</Button>} />
+        <CardBody>
+          <div className="motion-preview" key={demo}>
+            <Stagger preset="fade-up" interval={70} className="motion-preview-cards">
+              {['Requests', 'Tokens / s', 'Uptime'].map((l, i) => (
+                <div key={l} className="motion-preview-card"><span className="subtle">{l}</span><strong><AnimatedNumber value={[1284, 61.8, 99.9][i]} decimals={i ? 1 : 0} suffix={i === 2 ? '%' : ''} /></strong></div>
+              ))}
+            </Stagger>
+            <div className="row" style={{ gap: 18, flexWrap: 'wrap' }}>
+              <Loader variant="dots" /><Loader variant="horizon" /><Loader variant="bars" />
+              <StatusIcon status={statuses[demo % 3]} size={28} />
+              <Swap swapKey={demo % 3} className="subtle">{['Working…', 'Saved', 'Could not save'][demo % 3]}</Swap>
+            </div>
+          </div>
+        </CardBody>
+      </Card>
+    </div>
   )
 }
 
@@ -446,15 +495,24 @@ export default function Settings() {
   const [params, setParams] = useSearchParams()
   const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'appearance'
   const setTab = (id) => setParams({ tab: id }, { replace: true })
-  const Body = { appearance: Appearance, typography: Typography, layout: LayoutTab, brand: BrandTab, server: ServerTab, access: AccessTab, region: RegionTab, advanced: Advanced, about: AboutTab }[tab]
+  // mobile: the section nav scrolls sideways; keep the active tab visible without moving the page
+  const navRef = useRef(null)
+  useEffect(() => {
+    const nav = navRef.current, btn = nav?.querySelector('[aria-current="true"]')
+    if (!nav || !btn || nav.scrollWidth <= nav.clientWidth) return
+    const n = nav.getBoundingClientRect(), b = btn.getBoundingClientRect()
+    const target = nav.scrollLeft + (b.left - n.left) - (n.width - b.width) / 2
+    nav.scrollTo({ left: Math.max(0, target), behavior: 'smooth' })
+  }, [tab])
+  const Body = { appearance: Appearance, typography: Typography, layout: LayoutTab, motion: MotionTab, brand: BrandTab, server: ServerTab, access: AccessTab, region: RegionTab, advanced: Advanced, about: AboutTab }[tab]
   return (
     <>
       <PageHeader eyebrow="Preferences" title="Settings" description="Customize color, type, sizing, brand and the AI server connection. Changes apply instantly and are saved in this browser." />
       <div className="settings-layout">
-        <nav className="settings-nav" aria-label="Settings sections">
+        <nav ref={navRef} className="settings-nav" aria-label="Settings sections">
           {TABS.map((t) => <button key={t.id} aria-current={tab === t.id} onClick={() => setTab(t.id)}><t.icon />{t.label}</button>)}
         </nav>
-        <div key={tab} style={{ animation: 'fade-in var(--dur) var(--ease)', minWidth: 0 }}><Body /></div>
+        <div key={tab} className="qm-fade-in qm-fast" style={{ minWidth: 0 }}><Body /></div>
         <Preview />
       </div>
     </>

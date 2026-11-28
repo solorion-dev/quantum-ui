@@ -40,7 +40,7 @@
   --fs-4xl: calc(var(--fs-3xl) * var(--heading-scale) * var(--heading-scale));
 
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --dur: 160ms;
+  --dur: calc(160ms * var(--motion-scale, 1));
 }
 
 /* ---------- light ---------- */
@@ -135,12 +135,5 @@
   --shadow-lg: 0 24px 60px -12px hsl(0 0% 0% / 0.6), 0 0 0 1px var(--border);
 }
 
-[data-motion='reduce'] {
-  --dur: 0ms;
-}
-[data-motion='reduce'] *,
-[data-motion='reduce'] *::before,
-[data-motion='reduce'] *::after {
-  animation-duration: 0ms !important;
-  transition-duration: 0ms !important;
-}
+/* Motion modes (full / reduce / off) and the speed scale live in src/motion/motion.css.
+   Reduce keeps short fades and colour changes but removes travel, zoom and loops. */

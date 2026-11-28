@@ -1,0 +1,199 @@
+/* ------------------------------------------------------------------ */
+/*  Quantum Motion: component polish.                                    */
+/*  Loaded after components.css. Gives every built-in component a        */
+/*  matching enter AND exit, springy controls and sliding indicators.     */
+/*  Every rule here follows Settings → Motion: Reduce swaps travel for    */
+/*  fades, Off removes animation entirely (see motion.css).               */
+/* ------------------------------------------------------------------ */
+
+:root {
+  --qmp-travel: 6px; /* how far floating surfaces travel when they open */
+  --qmp-zoom: .96;   /* start scale of floating surfaces */
+}
+[data-motion='reduce'] { --qmp-travel: 0px; --qmp-zoom: 1; }
+
+/* ---------- floating surfaces: menus, select, popover, hover card, tooltip ---------- */
+@keyframes qmp-float-in { from { opacity: 0; transform: translate3d(var(--qmp-x, 0), var(--qmp-y, 0), 0) scale(var(--qmp-zoom)); } }
+@keyframes qmp-float-out { to { opacity: 0; transform: translate3d(var(--qmp-x, 0), var(--qmp-y, 0), 0) scale(var(--qmp-zoom)); } }
+.select-content, .popover, .menu, .hovercard, .tooltip {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-context-menu-content-transform-origin, var(--radix-popover-content-transform-origin, var(--radix-select-content-transform-origin, var(--radix-hover-card-content-transform-origin, var(--radix-tooltip-content-transform-origin, var(--radix-menubar-content-transform-origin, center)))))));
+  animation: qmp-float-in var(--dur-base) var(--ease-out);
+}
+/* open toward the side the surface appears on (bottom → slides down from the trigger) */
+:is(.select-content, .popover, .menu, .hovercard, .tooltip)[data-side='bottom'] { --qmp-y: calc(var(--qmp-travel) * -1); }
+:is(.select-content, .popover, .menu, .hovercard, .tooltip)[data-side='top'] { --qmp-y: var(--qmp-travel); }
+:is(.select-content, .popover, .menu, .hovercard, .tooltip)[data-side='left'] { --qmp-x: var(--qmp-travel); }
+:is(.select-content, .popover, .menu, .hovercard, .tooltip)[data-side='right'] { --qmp-x: calc(var(--qmp-travel) * -1); }
+.tooltip { animation-duration: var(--dur-fast); --qmp-travel: 3px; }
+[data-motion='reduce'] .tooltip { --qmp-travel: 0px; }
+.tooltip[data-state='instant-open'] { animation: none; } /* moving between toolbar buttons: no re-animation */
+:is(.popover, .menu, .hovercard, .tooltip, .select-content)[data-state='closed'] { animation: qmp-float-out var(--dur-fast) var(--ease-in) forwards; pointer-events: none; }
+.select-content[data-state='closed'] { animation-duration: var(--dur-instant); }
+.menu .menu { animation-duration: var(--dur-fast); } /* sub-menus feel quicker */
+
+.select-item, .menu-item { transition: background-color var(--dur-instant) var(--ease-standard), color var(--dur-instant) var(--ease-standard); }
+.select-item .indicator svg { animation: qmp-check-draw var(--dur-base) var(--ease-out) both; }
+
+/* ---------- dialog / alert dialog / command palette / sheet / overlay ---------- */
+@keyframes qmp-overlay-out { to { opacity: 0; } }
+@keyframes qmp-dialog-in { from { opacity: 0; transform: translate(-50%, calc(-50% + var(--qmp-travel) * 1.5)) scale(var(--qmp-zoom)); } }
+@keyframes qmp-dialog-out { to { opacity: 0; transform: translate(-50%, calc(-50% + var(--qmp-travel))) scale(var(--qmp-zoom)); } }
+@keyframes qmp-cmdk-in { from { opacity: 0; transform: translate(-50%, calc(var(--qmp-travel) * -1.5)) scale(var(--qmp-zoom)); } }
+@keyframes qmp-cmdk-out { to { opacity: 0; transform: translate(-50%, calc(var(--qmp-travel) * -1)) scale(var(--qmp-zoom)); } }
+@keyframes qmp-sheet-in-right { from { transform: translate3d(100%, 0, 0); } }
+@keyframes qmp-sheet-out-right { to { transform: translate3d(100%, 0, 0); } }
+@keyframes qmp-sheet-in-left { from { transform: translate3d(-100%, 0, 0); } }
+@keyframes qmp-sheet-out-left { to { transform: translate3d(-100%, 0, 0); } }
+
+.overlay { animation: qm-fade-in var(--dur-base) var(--ease-standard); }
+.overlay[data-state='closed'] { animation: qmp-overlay-out var(--dur-base) var(--ease-standard) forwards; }
+.dialog { animation: qmp-dialog-in var(--dur-slow) var(--ease-spring-snappy); }
+.dialog[data-state='closed'] { animation: qmp-dialog-out var(--dur-fast) var(--ease-in) forwards; }
+.dialog.cmdk-dialog { animation: qmp-cmdk-in var(--dur-base) var(--ease-out); }
+.dialog.cmdk-dialog[data-state='closed'] { animation: qmp-cmdk-out var(--dur-fast) var(--ease-in) forwards; }
+.sheet { animation: qmp-sheet-in-right var(--dur-slow) var(--ease-emphasized); }
+.sheet[data-state='closed'] { animation: qmp-sheet-out-right var(--dur-base) var(--ease-in) forwards; }
+.sheet.left { animation-name: qmp-sheet-in-left; }
+.sheet.left[data-state='closed'] { animation-name: qmp-sheet-out-left; }
+/* Reduce: dialogs and sheets fade instead of sliding */
+[data-motion='reduce'] .sheet { animation-name: qm-fade-in; }
+[data-motion='reduce'] .sheet[data-state='closed'] { animation-name: qmp-overlay-out; }
+/* content inside dialogs/sheets settles in just after the surface */
+.dialog > .dialog-body, .sheet > .grow { animation: qm-fade-in var(--dur-base) var(--ease-standard) calc(60ms * var(--motion-scale)) backwards; }
+
+/* invalid action inside a dialog (e.g. clicking outside a modal that cannot close) */
+.dialog.qm-attention { animation: qm-pulse var(--dur-slow) var(--ease-out); }
+
+/* ---------- buttons ---------- */
+.btn {
+  transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard),
+    box-shadow var(--dur-base) var(--ease-standard), transform var(--dur-spring) var(--ease-spring-bouncy), opacity var(--dur-fast) var(--ease-standard);
+}
+.btn:active:not(:disabled) { transform: scale(.96); transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-fast), var(--dur-instant), var(--dur-fast); }
+.btn.link:active:not(:disabled), .btn.block:active:not(:disabled) { transform: scale(.985); }
+.btn > .spinner { animation: spin .7s linear infinite, qm-fade-in var(--dur-fast) var(--ease-standard); }
+.btn svg { transition: transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) {
+  .btn.primary:hover:not(:disabled) { box-shadow: var(--shadow-md, var(--shadow-sm)); }
+  /* trailing arrows nudge forward on hover */
+  .btn:hover:not(:disabled) > svg.lucide-arrow-right:last-child, .btn:hover:not(:disabled) > svg.lucide-arrow-up-right:last-child,
+  .btn:hover:not(:disabled) > svg.lucide-chevron-right:last-child { transform: translateX(2px); }
+  .btn:hover:not(:disabled) > svg.lucide-arrow-up-right:last-child { transform: translate(2px, -2px); }
+  .btn:hover:not(:disabled) > svg.lucide-plus:first-child { transform: rotate(90deg); }
+  .btn:hover:not(:disabled) > svg.lucide-refresh-cw:first-child, .btn:hover:not(:disabled) > svg.lucide-rotate-ccw:first-child { transform: rotate(-60deg); }
+}
+
+/* ---------- checkbox, radio, switch, slider, toggle ---------- */
+@keyframes qmp-check-draw { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+@keyframes qmp-dot-in { from { transform: scale(0); } }
+.checkbox, .radio { transition: background-color var(--dur-fast) var(--ease-standard), border-color var(--dur-fast) var(--ease-standard), transform var(--dur-spring) var(--ease-spring-bouncy), box-shadow var(--dur-fast) var(--ease-standard); }
+.checkbox:active:not(:disabled), .radio:active:not(:disabled) { transform: scale(.88); transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-instant), var(--dur-fast); }
+.checkbox[data-state='checked'] svg { animation: qmp-check-draw var(--dur-base) var(--ease-out) calc(40ms * var(--motion-scale)) both; }
+.checkbox[data-state='indeterminate'] svg { animation: qm-expand-x var(--dur-fast) var(--ease-out) both; }
+.radio .radio-dot { animation: qmp-dot-in var(--dur-spring) var(--ease-spring-bouncy); }
+@media (hover: hover) and (pointer: fine) {
+  .checkbox:hover:not(:disabled):not([data-state='checked']), .radio:hover:not(:disabled):not([data-state='checked']) { border-color: var(--fg-subtle); }
+}
+
+.switch { transition: background-color var(--dur-base) var(--ease-standard), box-shadow var(--dur-fast) var(--ease-standard); }
+.switch-thumb { transition: transform var(--dur-spring) var(--ease-spring), width var(--dur-base) var(--ease-spring), background-color var(--dur-base) var(--ease-standard); }
+/* the thumb stretches while pressed, like a physical toggle */
+.switch:active:not(:disabled) .switch-thumb { width: 20px; }
+.switch[data-state='checked']:active:not(:disabled) .switch-thumb { transform: translateX(12px); }
+.switch.sm:active:not(:disabled) .switch-thumb { width: 15px; }
+.switch.sm[data-state='checked']:active:not(:disabled) .switch-thumb { transform: translateX(9px); }
+
+.slider-thumb { transition: box-shadow var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-spring-bouncy); }
+.slider-thumb:active, .slider-thumb:focus-visible { transform: scale(1.15); box-shadow: 0 0 0 5px var(--accent-soft), var(--shadow-sm); }
+.slider-range { transition: background-color var(--dur-fast) var(--ease-standard); }
+
+.toggle { transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), transform var(--dur-spring) var(--ease-spring-bouncy); }
+.toggle:active { transform: scale(.94); transition-duration: var(--dur-fast), var(--dur-fast), var(--dur-instant); }
+
+/* ---------- inputs ---------- */
+.input, .textarea, .select-trigger { transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out), background-color var(--dur-fast) var(--ease-standard); }
+.field-error, .field .error, [data-field-error] { animation: qm-fade-down var(--dur-base) var(--ease-out); --qm-distance: 4px; }
+.otp-slot, .otp input { transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-spring-bouncy); }
+
+/* ---------- segmented control: sliding thumb ---------- */
+.segmented.has-indicator { position: relative; isolation: isolate; }
+.segmented.has-indicator .segmented-item { position: relative; z-index: 1; }
+.segmented.has-indicator .segmented-item[data-state='on'], .segmented.has-indicator .segmented-item[data-state='active'] { background: transparent; box-shadow: none; }
+.segmented-indicator { z-index: 0; border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow-sm), 0 0 0 var(--border-w) var(--border); }
+.segmented-item:active { transform: scale(.97); }
+.segmented-item { transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-spring); }
+
+/* ---------- tabs: sliding underline / pill and content fade ---------- */
+.tabs-list.has-indicator { position: relative; isolation: isolate; }
+.tabs-list.has-indicator .tabs-trigger::after { display: none; }
+.tabs-list.has-indicator .tabs-trigger { z-index: 1; }
+.tabs-indicator { z-index: 0; }
+.tabs-list:not(.pills) .tabs-indicator { top: auto; bottom: 0; height: 2px !important; background: var(--accent); border-radius: 2px; transform-origin: left; }
+.tabs-list.pills.has-indicator .tabs-trigger[data-state='active'] { background: transparent; }
+.tabs-list.pills .tabs-indicator { background: var(--accent); border-radius: var(--radius-full); }
+.tabs-trigger { transition: color var(--dur-fast) var(--ease-standard); }
+.tabs-content[data-state='active'] { animation: qm-fade-in var(--dur-base) var(--ease-standard); }
+
+/* ---------- accordion & collapsible ---------- */
+@keyframes qmp-acc-down { from { height: 0; opacity: 0; } to { height: var(--radix-accordion-content-height); opacity: 1; } }
+@keyframes qmp-acc-up { from { height: var(--radix-accordion-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
+@keyframes qmp-col-down { from { height: 0; opacity: 0; } to { height: var(--radix-collapsible-content-height); opacity: 1; } }
+@keyframes qmp-col-up { from { height: var(--radix-collapsible-content-height); opacity: 1; } to { height: 0; opacity: 0; } }
+.acc-content[data-state='open'] { animation: qmp-acc-down var(--dur-slow) var(--ease-emphasized); }
+.acc-content[data-state='closed'] { animation: qmp-acc-up var(--dur-base) var(--ease-in-out); }
+.acc-content > div { transition: transform var(--dur-slow) var(--ease-out); }
+.acc-content[data-state='closed'] > div { transform: translateY(-4px); }
+.acc-trigger svg { transition: transform var(--dur-spring) var(--ease-spring); }
+.collapsible-content { overflow: hidden; }
+.collapsible-content[data-state='open'] { animation: qmp-col-down var(--dur-slow) var(--ease-emphasized); }
+.collapsible-content[data-state='closed'] { animation: qmp-col-up var(--dur-base) var(--ease-in-out); }
+
+/* ---------- cards, tables, lists ---------- */
+.card.interactive { transition: border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out), transform var(--dur-base) var(--ease-out); }
+@media (hover: hover) and (pointer: fine) { .card.interactive:hover { transform: translate3d(0, -2px, 0); } }
+.card.interactive:active { transform: scale(.99); transition-duration: var(--dur-instant); }
+.table tbody tr { transition: background-color var(--dur-instant) var(--ease-standard); }
+.table tbody tr[data-state='selected'] { transition-duration: var(--dur-fast); }
+
+/* ---------- progress, meters, skeleton ---------- */
+.progress-bar { transition: width var(--dur-slower) var(--ease-out); }
+.ring-meter circle, .ring circle { transition: stroke-dashoffset var(--dur-slower) var(--ease-out); }
+/* content that replaces a skeleton fades in instead of popping */
+.qm-loaded { animation: qm-fade-in var(--dur-base) var(--ease-standard); }
+[data-motion='reduce'] .skeleton { animation: qm-skeleton-pulse 1.8s var(--ease-in-out) infinite; background-image: none; }
+@keyframes qm-skeleton-pulse { 50% { opacity: .55; } }
+
+/* ---------- badges, avatars, alerts ---------- */
+.badge .dot.live { animation: qmp-live 2s var(--ease-out) infinite; }
+@keyframes qmp-live { 0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 5px transparent; } }
+[data-motion='reduce'] .badge .dot.live { animation: none; }
+.alert { animation: qm-fade-in var(--dur-base) var(--ease-standard); }
+
+/* ---------- carousel, breadcrumbs, pagination, stepper ---------- */
+.carousel-dot { transition: width var(--dur-slow) var(--ease-spring), background-color var(--dur-base) var(--ease-standard); }
+.pagination button, .page-btn { transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard), transform var(--dur-base) var(--ease-spring-bouncy); }
+.step-dot, .stepper .dot { transition: background-color var(--dur-base) var(--ease-standard), border-color var(--dur-base) var(--ease-standard), transform var(--dur-spring) var(--ease-spring-bouncy); }
+
+/* ---------- command palette ---------- */
+.cmdk [cmdk-item] { transition: background-color var(--dur-instant) var(--ease-standard); }
+.cmdk [cmdk-empty] { animation: qm-fade-in var(--dur-base) var(--ease-standard); }
+
+/* ---------- toasts (sonner) ---------- */
+[data-sonner-toaster] { --qm-toast-ease: var(--ease-spring-snappy); }
+[data-sonner-toast] { transition-timing-function: var(--ease-out) !important; }
+[data-motion='off'] [data-sonner-toast] { transition: none !important; }
+
+/* ---------- app shell & navigation ---------- */
+.sidebar a, .sidebar button, .nav-item { transition: background-color var(--dur-fast) var(--ease-standard), color var(--dur-fast) var(--ease-standard); }
+.nav-item:active svg { transform: scale(.88); }
+.nav-item svg { transition: transform var(--dur-spring) var(--ease-spring-bouncy); }
+
+/* ---------- focus ring grows in instead of snapping ---------- */
+:where(.btn, .input, .textarea, .select-trigger, .checkbox, .radio, .switch, .segmented-item, .tabs-trigger, .toggle):focus-visible { transition-property: box-shadow, outline-offset, background-color, border-color, color, transform; }
+
+/* ---------- Off: freeze component polish (essential loaders still spin) ---------- */
+[data-motion='off'] :is(.select-content, .popover, .menu, .hovercard, .tooltip, .overlay, .dialog, .sheet, .acc-content, .collapsible-content, .tabs-content, .alert, .qm-loaded) { animation-duration: 1ms !important; }
+
+/* tab lists scroll sideways, which clips an outside focus ring: draw it inside instead */
+.tabs-trigger:focus-visible { outline-offset: -2px; border-radius: var(--radius-sm); }
+.segmented-item:focus-visible { outline-offset: -2px; }

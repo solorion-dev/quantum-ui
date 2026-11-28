@@ -8,6 +8,7 @@ import { format } from 'date-fns'
 import { Check, ChevronDown, ChevronsUpDown, Minus, Calendar as CalIcon, UploadCloud, FileText, X, Search } from 'lucide-react'
 import { Button, cx } from './core'
 import { Popover } from './overlays'
+import { useIndicator } from '../../motion'
 
 /* Select ----------------------------------------------------------- */
 export function Select({ value, onValueChange, options = [], groups, placeholder = 'Select…', id, disabled, size, style, 'aria-label': ariaLabel }) {
@@ -87,9 +88,9 @@ export function RadioGroup({ value, onValueChange, options, orientation = 'verti
 }
 
 /* Switch ----------------------------------------------------------- */
-export function Switch({ checked, onCheckedChange, id, disabled, size, label, description }) {
+export function Switch({ checked, onCheckedChange, id, disabled, size, label, description, 'aria-label': al }) {
   const sw = (
-    <RSwitch.Root className={cx('switch', size)} checked={checked} onCheckedChange={onCheckedChange} id={id} disabled={disabled}>
+    <RSwitch.Root className={cx('switch', size)} checked={checked} onCheckedChange={onCheckedChange} id={id} disabled={disabled} aria-label={al || (typeof label === 'string' ? label : undefined)}>
       <RSwitch.Thumb className="switch-thumb" />
     </RSwitch.Root>
   )
@@ -119,10 +120,14 @@ export function Slider({ value, onValueChange, min = 0, max = 100, step = 1, id,
 
 /* Segmented / toggle group ----------------------------------------- */
 export function Segmented({ value, onValueChange, options, block, type = 'single', 'aria-label': al }) {
+  const root = useRef(null)
+  const single = type === 'single'
+  const ind = useIndicator(root, "[data-state='on']", [value, options.length, single])
   return (
-    <RToggleGroup.Root type={type} value={value} aria-label={al}
+    <RToggleGroup.Root ref={root} type={type} value={value} aria-label={al}
       onValueChange={(v) => { if (type === 'multiple' || v) onValueChange(v) }}
-      className={cx('segmented', block && 'block')}>
+      className={cx('segmented', block && 'block', single && 'has-indicator')}>
+      {single && <span className={cx('qm-indicator segmented-indicator', ind.instant && 'no-anim')} style={ind.style} aria-hidden="true" />}
       {options.map((o) => (
         <RToggleGroup.Item key={o.value} value={o.value} className="segmented-item" aria-label={o.label}>
           {o.icon && <o.icon />}

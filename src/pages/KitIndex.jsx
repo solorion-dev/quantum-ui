@@ -4,8 +4,11 @@ import {
   Palette, Type, Shapes, Ruler, Layers, Sparkle, MousePointerClick, ToggleLeft, TextCursorInput, ChevronsUpDown, ListFilter, SquareCheck, CircleDot,
   ToggleRight, SlidersHorizontal, KeyRound, CalendarDays, Upload, ClipboardList, Square, Tag, CircleUser, Table, List, TrendingUp, BarChart3, GitCommitVertical,
   Code2, Loader, RectangleHorizontal, Inbox, AlertCircle, BellRing, AppWindow, ShieldAlert, PanelRight, PanelBottom, MessageSquareDashed, MessageCircle,
-  IdCard, FolderKanban, ChevronDown, ChevronRight, MoreHorizontal, ListOrdered, Menu, MousePointer2, Command, PanelLeft, Columns2, ScrollText, GalleryHorizontal, Minus, Search, Scale
+  IdCard, FolderKanban, ChevronDown, ChevronRight, MoreHorizontal, ListOrdered, Menu, MousePointer2, Command, PanelLeft, Columns2, ScrollText, GalleryHorizontal, Minus, Search, Scale,
+  Wand2, Timer, ScrollText as ScrollIcon, Layers2, Pilcrow, Hash, Pointer, Sparkles, LoaderCircle, ArrowRightLeft,
+  ShieldCheck, Database, Bell, Languages, Lock, Bug, BadgeInfo
 } from 'lucide-react'
+import { Stagger } from '../motion'
 import { COMPONENTS, CATEGORIES, LIBS } from '../kit/meta'
 import { useSettings } from '../lib/settings'
 import { PageHeader, Card, Input, InputGroup, Badge, Button } from '../components/ui'
@@ -18,7 +21,10 @@ const ICONS = {
   stat: TrendingUp, chart: BarChart3, timeline: GitCommitVertical, code: Code2, progress: Loader, skeleton: RectangleHorizontal, empty: Inbox, alert: AlertCircle,
   toast: BellRing, dialog: AppWindow, 'alert-dialog': ShieldAlert, sheet: PanelRight, drawer: PanelBottom, popover: MessageSquareDashed, tooltip: MessageCircle,
   'hover-card': IdCard, tabs: FolderKanban, accordion: ChevronDown, breadcrumb: ChevronRight, pagination: MoreHorizontal, stepper: ListOrdered, dropdown: Menu,
-  'context-menu': MousePointer2, command: Command, sidebar: PanelLeft, resizable: Columns2, 'scroll-area': ScrollText, carousel: GalleryHorizontal, separator: Minus
+  'context-menu': MousePointer2, command: Command, sidebar: PanelLeft, resizable: Columns2, 'scroll-area': ScrollText, carousel: GalleryHorizontal, separator: Minus,
+  validation: ShieldCheck, data: Database, notifications: Bell, i18n: Languages, access: Lock, errors: Bug, version: BadgeInfo,
+  'motion-presets': Wand2, 'motion-tokens': Timer, 'motion-scroll': ScrollIcon, 'motion-presence': Layers2, 'motion-text': Pilcrow, 'motion-numbers': Hash,
+  'motion-interaction': Pointer, 'motion-effects': Sparkles, 'motion-loaders': LoaderCircle, 'motion-transitions': ArrowRightLeft
 }
 
 export default function KitIndex() {
@@ -59,7 +65,7 @@ export default function KitIndex() {
         return (
           <section key={cat.id} id={cat.id} className="section" style={{ marginTop: 32 }}>
             <div className="section-title"><h2 style={{ fontSize: 'var(--fs-lg)' }}>{cat.label}</h2><span className="subtle tnum" style={{ fontSize: 'var(--fs-xs)' }}>{items.length}</span></div>
-            <div className="grid auto" style={{ '--min': '220px' }}>
+            <Stagger trigger="view" preset="fade-up" interval={40} className="grid auto" style={{ '--min': '220px' }}>
               {items.map((c) => {
                 const I = ICONS[c.slug] || Square
                 return (
@@ -70,7 +76,7 @@ export default function KitIndex() {
                   </Link>
                 )
               })}
-            </div>
+            </Stagger>
           </section>
         )
       })}

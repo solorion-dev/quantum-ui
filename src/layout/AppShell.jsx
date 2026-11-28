@@ -1,4 +1,5 @@
-import { Suspense, useEffect, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { PageTransition, Loader, Swap } from '../motion'
 import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-dom'
 import { Collapsible, Dialog as RDialog } from 'radix-ui'
 import {
@@ -129,15 +130,17 @@ function ServerPill() {
 }
 
 function ThemeToggle() {
-  const { settings, update } = useSettings()
+  const { settings, setMode } = useSettings()
   const navigate = useNavigate()
+  const btn = useRef(null)
   const Icon = settings.mode === 'dark' ? Moon : settings.mode === 'light' ? Sun : Monitor
   return (
     <DropdownMenu
-      trigger={<Button variant="ghost" icon aria-label="Theme"><Icon /></Button>}
+      trigger={<Button ref={btn} variant="ghost" icon aria-label="Theme"><Swap swapKey={settings.mode} enter="rotate-in" exit="rotate-out" duration={300} exitDuration={160}><Icon style={{ display: 'block' }} /></Swap></Button>}
       items={[
         { type: 'label', label: 'Appearance' },
-        { type: 'radio', value: settings.mode, onValueChange: (v) => update({ mode: v }), options: [
+        // wait for the menu to close so the reveal starts from the theme button
+        { type: 'radio', value: settings.mode, onValueChange: (v) => setTimeout(() => setMode(v, btn.current), 120), options: [
           { value: 'light', label: 'Light' }, { value: 'dark', label: 'Dark' }, { value: 'system', label: 'System' }
         ] },
         { type: 'sep' },
@@ -295,7 +298,9 @@ export default function AppShell() {
         <main className={cx('main', fullBleed && 'full-bleed')}>
           <div className={cx('page', fullBleed && 'full')}>
             <ErrorBoundary name="page" resetKeys={[pathname]}>
-              <Suspense fallback={<div className="center" style={{ minHeight: '50vh' }}><span className="spinner lg" /></div>}><Outlet /></Suspense>
+              <Suspense fallback={<div className="center qm-fade-in qm-delay-2" style={{ minHeight: '50vh' }}><Loader variant="horizon" size="lg" label="Loading page" /></div>}>
+                <PageTransition transitionKey={pathname}><Outlet /></PageTransition>
+              </Suspense>
             </ErrorBoundary>
           </div>
         </main>

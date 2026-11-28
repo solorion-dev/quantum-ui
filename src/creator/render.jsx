@@ -9,7 +9,8 @@ import {
   Segmented, DatePicker, Stat, Progress, RingMeter, Avatar, DataTable, DescriptionList, Timeline, Alert, EmptyState, Skeleton, Breadcrumb,
   Accordion, Stepper, Tabs, Separator, CodeBlock, Section, ChartTooltip, SERIES, cx
 } from '../components/ui'
-import { CATALOG, splitList, splitLines, slug, sampleRows, sampleSeries, axisOf } from './catalog'
+import { CATALOG, splitList, splitLines, slug, sampleRows, sampleSeries, axisOf, entranceOf } from './catalog'
+import { Reveal } from '../motion'
 
 export const EditorContext = createContext(null)
 const useEditor = () => useContext(EditorContext)
@@ -182,9 +183,12 @@ export function NodeView({ node, editing = false, isRoot = false }) {
       if ((node.children || []).length < Math.max(labels.length, 1)) kids = [...kids, <EndZone key="__end" parentId={node.id} compact />]
     }
   }
-  const content = node.type === 'Tabs'
+  const block = node.type === 'Tabs'
     ? <TabsBlock p={node.props} node={node} kids={kids} editing={editing} />
     : R[node.type]?.(node.props, kids, node)
+  const entrance = entranceOf(node)
+  // keyed by preset so changing it in the inspector replays the animation
+  const content = entrance ? <Reveal key={entrance} preset={entrance} className="cr-motion">{block}</Reveal> : block
   if (!editing) return content
   return <Frame node={node} isRoot={isRoot} container={def.container}>{content}</Frame>
 }

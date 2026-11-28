@@ -1,21 +1,24 @@
 /* Core display primitives — hand-built, no dependencies beyond React + lucide. */
 import { forwardRef, useState } from 'react'
 import { Check, Copy, AlertCircle, CheckCircle2, Info, TriangleAlert, ArrowUpRight, ArrowDownRight } from 'lucide-react'
+import { useRipple } from '../../motion'
 import { Avatar as RAvatar, Progress as RProgress, Separator as RSeparator, Label as RLabel } from 'radix-ui'
 
 export const cx = (...c) => c.filter(Boolean).join(' ')
 
 /* Button ----------------------------------------------------------- */
 export const Button = forwardRef(function Button(
-  { variant = 'secondary', size, icon, block, pill, loading, className, children, ...props },
+  { variant = 'secondary', size, icon, block, pill, loading, ripple, className, children, onPointerDown, ...props },
   ref
 ) {
+  const addRipple = useRipple({ disabled: !ripple })
   return (
     <button
       ref={ref}
-      className={cx('btn', variant, size, icon && 'icon', block && 'block', pill && 'pill', className)}
+      className={cx('btn', variant, size, icon && 'icon', block && 'block', pill && 'pill', ripple && 'qm-ripple-host', className)}
       data-loading={loading || undefined}
       disabled={props.disabled || loading}
+      onPointerDown={ripple ? (e) => { addRipple(e); onPointerDown?.(e) } : onPointerDown}
       {...props}
     >
       {loading && <span className="spinner" aria-hidden />}

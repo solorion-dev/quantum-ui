@@ -33,8 +33,8 @@ npm run version:info # current version + build (versions are generated on every 
 | Tritium | `/app/tritium` | Live meters, charts, services, disk thresholds (85/90/95%), logs |
 | **Frontend Creator** | `/app/creator` | Visual page builder with AI assist. See below |
 | Creator preview | `/preview/:id` | Full-page render of a Creator page, outside the shell |
-| UI kit | `/kit`, `/kit/:slug` | 60 pages, including the **App infrastructure** section (forms, data, notifications, i18n, access, errors, app version) |
-| Settings | `/settings?tab=…` | Appearance, Typography, Layout, Brand, Server, **Access**, **Region**, Import/export |
+| UI kit | `/kit`, `/kit/:slug` | 70 pages, including the **App infrastructure** section (forms, data, notifications, i18n, access, errors, app version) and the **Motion** section (10 pages) |
+| Settings | `/settings?tab=…` | Appearance, Typography, Layout, **Motion**, Brand, Server, **Access**, **Region**, Import/export |
 
 Press **⌘K / Ctrl K** anywhere for the command palette, or **⌘,** for settings.
 
@@ -74,6 +74,7 @@ Drag blocks from the palette onto the canvas, or click a block to add it inside 
   - **React (.jsx).** This is readable code built from this kit's components, not a runtime renderer.
   - **Page JSON.**
   - **A bundle of all pages** for `create-app --pages`.
+- **Entrance** (inspector, every block except the page) plays a Quantum Motion preset when the block scrolls into view. Export wraps the block in `<Reveal preset="…">`.
 - **Shortcuts:** Del deletes, ⌘D duplicates, Alt+↑/↓ moves, Esc selects the parent, ⌘Z / ⇧⌘Z undo and redo.
 - Pages autosave to localStorage. Use the project menu next to the page name to switch, duplicate or delete pages.
 
@@ -375,6 +376,52 @@ Every folder that contains a `version.config.json` is an app with its own `versi
 | Two branches show the same N | Expected for parallel work on one day. The merge commit gets a higher N |
 <!-- quantum-versioning:end -->
 
+## Motion (`src/motion`)
+
+Quantum Motion is the animation library for every Solorion app. It is hand-built, with no animation dependency: CSS keyframes and tokens, a small JS core, `linear()` spring curves and the View Transitions API. Everything is prefixed `qm-` and is imported once in `src/main.jsx` (`import './motion'`). Live docs for every part are in the kit under **Motion** (`/kit/motion-presets` … `/kit/motion-transitions`).
+
+### What's in it
+
+| Part | Where | What you get |
+| --- | --- | --- |
+| Tokens | `motion.css` | Durations `--dur-instant` 90 · `fast` 150 · `base` 240 · `slow` 380 · `slower` 600 · `slowest` 900 · `spring` 533 · `page` 320 ms, plus easings `--ease-standard/out/in/in-out/emphasized/back/anticipate/spring*/bounce` |
+| Presets | `presets.js` | 131 presets in four groups: 46 **enter**, 34 **exit**, 25 **attention** (each also as `.qm-hover-<name>`), 26 **loop**. Use as classes: `className="qm-fade-up qm-delay-2"` |
+| JS core | `core.js` | `useMotion()`, `useReducedMotion()`, `animateClass(el, preset)` (Promise), `useAnimate`, `tween`, springs (`SPRINGS`, `springEasing`, `useSpringValue`), `useInView`, `withViewTransition`, `circleReveal` |
+| Components | `components.jsx` | `Motion`, `Reveal`, `Stagger`, `Presence`, `Swap`, `Collapse`, `AnimatedList` (FLIP), `AnimatedNumber`, `RollingNumber`, `TextReveal`, `Typewriter`, `ScrambleText`, `WordRotate`, `Magnetic`, `Tilt`, `Spotlight`, `BorderBeam`, `Ripple`, `burst()`, `Parallax`, `ScrollProgress`, `Marquee`, `Loader` (18 variants), `Draw`, `StatusIcon`, `PageTransition`, `useIndicator` |
+| Component polish | `polish.css` | Open/close motion for dialogs, sheets, popovers, menus, tooltips, selects, toasts, accordions and ⌘K; press feedback; sliding indicators on Tabs and Segmented; switch, checkbox, radio, slider, progress, stepper and carousel transitions |
+
+```jsx
+import { Reveal, Stagger, Presence, AnimatedNumber, Loader, animateClass } from '../motion'
+
+<Reveal preset="blur-up">…</Reveal>                       // plays once when scrolled into view
+<Stagger trigger="view" preset="fade-up" interval={40}>…</Stagger>
+<Presence show={open} enter="pop-in" exit="scale-out">…</Presence>   // keeps the element until its exit ends
+<AnimatedNumber value={total} format={(n) => n.toFixed(0)} />
+<Loader variant="horizon" size="lg" label="Loading" />
+animateClass(el, 'shake-x')                                 // e.g. on a failed submit
+```
+
+Per element you can override `--qm-duration`, `--qm-delay`, `--qm-ease`, `--qm-iterations`, `--qm-direction` and `--qm-distance` (or pass `duration`, `delay`, `ease`… props to the components).
+
+### Settings → Motion
+
+| Setting | Values | Effect |
+| --- | --- | --- |
+| Motion | System · Full · Reduced · Off | **System** follows the OS *reduce motion* setting. **Reduced** turns movement into fades, attention effects into a highlight, and stops loops and parallax. **Off** makes everything instant except loaders and skeletons, which keep moving so people can see work is in progress. |
+| Speed | Brisk 0.7× · Standard 1× · Relaxed 1.4× | Multiplies every duration through `--motion-scale` |
+| Page transition | Fade · Rise · Slide · Scale · Blur · None | Route change animation in the app shell |
+
+The resolved mode is set on `<html data-motion="full|reduce|off">`. Read it in JS with `useMotion()`; never check `prefers-reduced-motion` directly.
+
+### Rules for new UI
+
+- Use tokens and presets, never hard-coded `ms` values or one-off keyframes.
+- Enter with `ease-out` / spring, exit faster (`fast`) with `ease-in`. Keep UI feedback under 300 ms; save `slow`+ for large surfaces.
+- Animate `transform`, `opacity`, `filter` and `clip-path` only. Never `transition: all`.
+- Hover-only effects (`qm-hover-*`, `Magnetic`, `Tilt`, `Spotlight`) are gated to `(hover: hover) and (pointer: fine)`; touch gets press feedback instead.
+- Anything that loops or moves with scroll must stop in Reduced and Off. The library does this for you when you use its classes and components.
+- Theme switches go through `setMode(mode, event)` from `lib/settings`, which plays a circle reveal from the click point when supported.
+
 ## Design & testing rules
 
 The app is designed **mobile-first**, and it must also work correctly on desktop.
@@ -392,6 +439,7 @@ The app is designed **mobile-first**, and it must also work correctly on desktop
   - Line icons only (Lucide), no emojis.
   - Colours, sizes and radii come from the tokens in `src/styles/tokens.css`.
   - Keep the monochrome brand (#FCFBF7 and #363636).
+- **Motion:** use Quantum Motion tokens, presets and components (see *Motion* above), and check new animations with Settings → Motion set to **Reduced** and **Off**.
 - **Test every change in both viewports before committing:**
 
 | Viewport | Size | Check |

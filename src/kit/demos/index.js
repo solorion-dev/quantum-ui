@@ -4,6 +4,7 @@ import * as D from './display'
 import * as Fb from './feedback'
 import * as N from './navigation'
 import * as S from './system'
+import * as M from './motion'
 
 export const DEMOS = {
   colors: F.Colors, typography: F.Typography, icons: F.Icons, spacing: F.Spacing, elevation: F.Elevation, brand: F.Brand,
@@ -17,5 +18,8 @@ export const DEMOS = {
   tabs: N.TabsDemo, accordion: N.AccordionDemo, breadcrumb: N.BreadcrumbDemo, pagination: N.PaginationDemo, stepper: N.StepperDemo,
   dropdown: N.DropdownDemo, 'context-menu': N.ContextMenuDemo, command: N.CommandDemo, sidebar: N.SidebarDemo,
   resizable: N.ResizableDemo, 'scroll-area': N.ScrollAreaDemo, carousel: N.CarouselDemo, separator: N.SeparatorDemo,
-  validation: S.ValidationDemo, data: S.DataDemo, notifications: S.NotificationsDemo, i18n: S.I18nDemo, access: S.AccessDemo, errors: S.ErrorsDemo, version: S.VersionDemo
+  validation: S.ValidationDemo, data: S.DataDemo, notifications: S.NotificationsDemo, i18n: S.I18nDemo, access: S.AccessDemo, errors: S.ErrorsDemo, version: S.VersionDemo,
+  'motion-presets': M.MotionPresetsDemo, 'motion-tokens': M.MotionTokensDemo, 'motion-scroll': M.MotionScrollDemo, 'motion-presence': M.MotionPresenceDemo,
+  'motion-text': M.MotionTextDemo, 'motion-numbers': M.MotionNumbersDemo, 'motion-interaction': M.MotionInteractionDemo, 'motion-effects': M.MotionEffectsDemo,
+  'motion-loaders': M.MotionLoadersDemo, 'motion-transitions': M.MotionTransitionsDemo
 }

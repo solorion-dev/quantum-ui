@@ -13,7 +13,7 @@ import { BUILD, VERSION_CORE } from '../lib/version'
 
 export function CommandMenu({ open, onOpenChange }) {
   const navigate = useNavigate()
-  const { settings, update, reset } = useSettings()
+  const { settings, update, reset, setMode } = useSettings()
   const { t } = useI18n()
   const L = (it) => (it.labelKey ? t(it.labelKey, { default: it.label }) : it.label)
   const go = (to) => { onOpenChange(false); navigate(to) }
@@ -42,9 +42,9 @@ export function CommandMenu({ open, onOpenChange }) {
                 ))}
               </Command.Group>
               <Command.Group heading="Theme">
-                <Command.Item value="theme light mode" onSelect={run(() => update({ mode: 'light' }))}><Sun />Light mode</Command.Item>
-                <Command.Item value="theme dark mode" onSelect={run(() => update({ mode: 'dark' }))}><Moon />Dark mode</Command.Item>
-                <Command.Item value="theme system mode" onSelect={run(() => update({ mode: 'system' }))}><Monitor />Match system</Command.Item>
+                <Command.Item value="theme light mode" onSelect={run(() => setTimeout(() => setMode('light'), 160))}><Sun />Light mode</Command.Item>
+                <Command.Item value="theme dark mode" onSelect={run(() => setTimeout(() => setMode('dark'), 160))}><Moon />Dark mode</Command.Item>
+                <Command.Item value="theme system mode" onSelect={run(() => setTimeout(() => setMode('system'), 160))}><Monitor />Match system</Command.Item>
                 <Command.Item value="toggle high contrast" onSelect={run(() => update({ contrast: settings.contrast === 'high' ? 'normal' : 'high' }))}><Contrast />Toggle high contrast</Command.Item>
                 {Object.entries(ACCENTS).filter(([k]) => k !== 'custom').map(([k, a]) => (
                   <Command.Item key={k} value={`accent ${a.label}`} onSelect={run(() => update({ accent: k }))}>

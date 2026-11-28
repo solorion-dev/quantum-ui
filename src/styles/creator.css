@@ -229,3 +229,6 @@
 .creator.narrow.show-left .cr-left, .creator.narrow.show-right .cr-right { transform: none; }
 .creator.narrow .cr-canvas-wrap { padding: 12px; }
 
+
+/* Entrance animation wrapper (Inspector → Entrance) */
+.cr-motion { min-width: 0; }

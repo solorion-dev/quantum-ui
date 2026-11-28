@@ -14,7 +14,7 @@ import { useSettings } from '../../lib/settings'
 import {
   Button, Badge, Input, InputGroup, Textarea, Select, Switch, Segmented, Field, Tooltip, DropdownMenu, Sheet, Dialog, Tabs, CodeBlock, Kbd, Alert, Separator, cx
 } from '../../components/ui'
-import { CATALOG, CATEGORIES, TYPES, ICONS, isContainer, axisOf } from '../../creator/catalog'
+import { CATALOG, CATEGORIES, TYPES, ICONS, isContainer, axisOf, ENTRANCE_PROP } from '../../creator/catalog'
 import {
   createNode, emptyDoc, findNode, findParent, pathTo, subtreeIds, insertNode, moveNode, removeNode, updateProps, duplicateNode, shiftNode,
   replaceNode, countNodes, normalizeDoc, stripIds
@@ -446,10 +446,10 @@ function Inspector({ node, root, actions, onSelect, setDocName, doc }) {
       {def.hint && <p className="cr-help">{def.hint}</p>}
       <div className="cr-fields">
         {isRoot && <Field label="Page name"><Input size="sm" value={doc.name} onChange={(e) => setDocName(e.target.value)} /></Field>}
-        {def.props.filter((p) => !(isRoot && p.key === 'title')).map((p) => (
+        {[...def.props, ...(isRoot ? [] : [ENTRANCE_PROP])].filter((p) => !(isRoot && p.key === 'title')).map((p) => (
           <div key={p.key} className={cx('cr-field', p.type === 'boolean' && 'inline')}>
             <label className="label">{p.label}</label>
-            <PropField def={p} value={node.props[p.key]} onChange={(v) => actions.setProps(node.id, { [p.key]: v }, `${node.id}.${p.key}`)} />
+            <PropField def={p} value={node.props[p.key] ?? (p === ENTRANCE_PROP ? 'none' : undefined)} onChange={(v) => actions.setProps(node.id, { [p.key]: v }, `${node.id}.${p.key}`)} />
             {p.hint && p.type !== 'boolean' && <span className="cr-hint">{p.hint}</span>}
           </div>
         ))}

@@ -1,4 +1,6 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
+import { circleReveal } from '../motion/core'
 import APP from '../app.json'
 
 /* ------------------------------------------------------------------ */
@@ -74,7 +76,9 @@ export const DEFAULTS = {
   shadow: 'subtle', // none | subtle | soft
   sidebarWidth: 248,
   contentWidth: 1240,
-  reduceMotion: false,
+  motion: 'system', // system | full | reduce | off (system follows the OS "reduce motion" preference)
+  motionSpeed: 1, // duration multiplier: 0.7 brisk · 1 standard · 1.4 relaxed
+  pageTransition: 'rise', // fade | rise | slide | scale | blur | none
   brand: {
     ...APP.brand,
     logo: null // data URL of an uploaded logo; null = built-in Horizon Disc
@@ -108,7 +112,9 @@ function load() {
       ...raw,
       brand: { ...DEFAULTS.brand, ...(raw.brand || {}) },
       server: { ...DEFAULTS.server, ...(raw.server || {}) },
-      auth: { ...DEFAULTS.auth, ...(raw.auth || {}) }
+      auth: { ...DEFAULTS.auth, ...(raw.auth || {}) },
+      // backward compatibility: the old boolean reduceMotion becomes motion: 'reduce'
+      ...(raw.motion == null && raw.reduceMotion != null ? { motion: raw.reduceMotion ? 'reduce' : 'system' } : null)
     }
   } catch {
     return DEFAULTS
@@ -146,13 +152,21 @@ export function resolveTheme(mode) {
   return mode
 }
 
+/** 'full' | 'reduce' | 'off': resolves motion 'system' (and the legacy reduceMotion flag) against the OS preference. */
+export function resolveMotion(s) {
+  const m = s.motion ?? (s.reduceMotion ? 'reduce' : 'system')
+  if (m === 'full' || m === 'reduce' || m === 'off') return m
+  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'reduce' : 'full'
+}
+
 export function applySettings(s, el = document.documentElement) {
   const p = PALETTES[s.palette] || PALETTES.graphite
   const theme = resolveTheme(s.mode)
   el.dataset.theme = theme
   el.dataset.contrast = s.contrast
   el.dataset.status = s.statusColor
-  el.dataset.motion = s.reduceMotion ? 'reduce' : 'full'
+  el.dataset.motion = resolveMotion(s)
+  el.dataset.pageTransition = s.pageTransition || 'rise'
   el.dataset.shadow = s.shadow
   const st = el.style
   st.setProperty('--h', p.h)
@@ -185,6 +199,7 @@ export function applySettings(s, el = document.documentElement) {
   st.setProperty('--border-w', s.borderWidth + 'px')
   st.setProperty('--sidebar-w', s.sidebarWidth + 'px')
   st.setProperty('--content-w', s.contentWidth + 'px')
+  st.setProperty('--motion-scale', String(Number(s.motionSpeed) > 0 ? Number(s.motionSpeed) : 1))
 
   const meta = document.querySelector('meta[name="theme-color"]')
   if (meta) meta.setAttribute('content', theme === 'dark' ? '#121212' : '#fcfcfc')
@@ -204,13 +219,15 @@ export function SettingsProvider({ children }) {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(settings))
   }, [settings])
 
-  // Follow OS theme changes when in system mode.
+  // Follow OS theme and reduce-motion changes when those settings are on "system".
   useEffect(() => {
-    if (settings.mode !== 'system') return
-    const mq = window.matchMedia('(prefers-color-scheme: dark)')
+    const queries = []
+    if (settings.mode === 'system') queries.push('(prefers-color-scheme: dark)')
+    if ((settings.motion ?? 'system') === 'system') queries.push('(prefers-reduced-motion: reduce)')
     const fn = () => applySettings(settings)
-    mq.addEventListener('change', fn)
-    return () => mq.removeEventListener('change', fn)
+    const mqs = queries.map((q) => window.matchMedia(q))
+    mqs.forEach((mq) => mq.addEventListener('change', fn))
+    return () => mqs.forEach((mq) => mq.removeEventListener('change', fn))
   }, [settings])
 
   const update = useCallback((patch) => {
@@ -226,19 +243,32 @@ export function SettingsProvider({ children }) {
     })
   }, [])
 
+  // Theme switch with a circular reveal from the pointer (or an element / {x, y}). Falls back to an instant switch.
+  const latest = useRef(settings)
+  latest.current = settings
+  const setMode = useCallback((mode, origin) => {
+    const cur = latest.current
+    if (cur.mode === mode) return
+    if (resolveTheme(mode) === resolveTheme(cur.mode)) return update({ mode })
+    let point = origin
+    if (origin?.getBoundingClientRect) { const r = origin.getBoundingClientRect(); point = { x: r.left + r.width / 2, y: r.top + r.height / 2 } }
+    circleReveal(point, () => { applySettings({ ...cur, mode }); flushSync(() => update({ mode })) })
+  }, [update])
+
   const reset = useCallback((section) => {
     if (!section) return setSettings(DEFAULTS)
     setSettings((prev) => ({ ...prev, ...SECTION_KEYS[section].reduce((o, k) => ({ ...o, [k]: DEFAULTS[k] }), {}) }))
   }, [])
 
-  const value = useMemo(() => ({ settings, update, reset, setSettings }), [settings, update, reset])
+  const value = useMemo(() => ({ settings, update, reset, setSettings, setMode }), [settings, update, reset, setMode])
   return <SettingsContext.Provider value={value}>{children}</SettingsContext.Provider>
 }
 
 export const SECTION_KEYS = {
   appearance: ['mode', 'palette', 'accent', 'customAccent', 'contrast', 'statusColor'],
   typography: ['fontSans', 'fontHeading', 'fontMono', 'fontSize', 'headingScale', 'headingWeight', 'letterSpacing', 'lineHeight'],
-  layout: ['radius', 'density', 'borderWidth', 'shadow', 'sidebarWidth', 'contentWidth', 'reduceMotion'],
+  layout: ['radius', 'density', 'borderWidth', 'shadow', 'sidebarWidth', 'contentWidth'],
+  motion: ['motion', 'motionSpeed', 'pageTransition'],
   brand: ['brand'],
   server: ['server'],
   access: ['auth'],

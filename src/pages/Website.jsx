@@ -15,7 +15,7 @@ const FEATURES = [
 ]
 
 export default function Website() {
-  const { settings, update } = useSettings()
+  const { settings, setMode } = useSettings()
   const theme = resolveTheme(settings.mode)
   return (
     <div className="site">
@@ -29,7 +29,7 @@ export default function Website() {
             <Link className="link" to="/kit">UI kit</Link>
           </nav>
           <div className="grow" />
-          <Button variant="ghost" icon aria-label="Toggle theme" onClick={() => update({ mode: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
+          <Button variant="ghost" icon aria-label="Toggle theme" onClick={(e) => setMode(theme === 'dark' ? 'light' : 'dark', e)}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
           <Link to="/signin" className="btn ghost site-signin">Sign in</Link>
           <Link to="/app" className="btn primary site-open">Open<span className="site-open-name">{settings.brand.app}</span></Link>
         </div>

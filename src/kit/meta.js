@@ -29,7 +29,8 @@ export const CATEGORIES = [
   { id: 'feedback', label: 'Feedback & overlays' },
   { id: 'navigation', label: 'Navigation' },
   { id: 'layout', label: 'Layout' },
-  { id: 'system', label: 'App infrastructure' }
+  { id: 'system', label: 'App infrastructure' },
+  { id: 'motion', label: 'Motion' }
 ]
 
 export const COMPONENTS = [
@@ -100,7 +101,18 @@ export const COMPONENTS = [
   { slug: 'i18n', name: 'Internationalization', cat: 'system', lib: 'intl', desc: 'Translations with plural rules plus locale-aware number, date, relative-time and byte formatting.' },
   { slug: 'access', name: 'Auth & permissions', cat: 'system', lib: 'native', desc: 'Sessions, roles, the <Can> guard and route-level permissions driven by app.config.js.' },
   { slug: 'errors', name: 'Error boundaries', cat: 'system', lib: 'native', desc: 'Contain crashes to a widget, report them centrally, recover with resetKeys.' },
-  { slug: 'version', name: 'App version', cat: 'system', lib: 'native', desc: '<AppVersion/>: the automatic vYYYY.MM.DD.N-CHANNEL display. Versions are stamped on every git commit; build HHMM-hash is added at build time.' }
+  { slug: 'version', name: 'App version', cat: 'system', lib: 'native', desc: '<AppVersion/>: the automatic vYYYY.MM.DD.N-CHANNEL display. Versions are stamped on every git commit; build HHMM-hash is added at build time.' },
+  // Motion
+  { slug: 'motion-presets', name: 'Animation presets', cat: 'motion', lib: 'native', desc: '130+ CSS animation presets (enter, exit, attention, loop) as qm-* classes. Searchable, with live timing controls and generated code.' },
+  { slug: 'motion-tokens', name: 'Timing & springs', cat: 'motion', lib: 'native', desc: 'Duration and easing tokens, plus a spring designer that compiles physics to a CSS linear() easing.' },
+  { slug: 'motion-scroll', name: 'Scroll & reveal', cat: 'motion', lib: 'native', desc: '<Reveal>, <Stagger>, <Parallax> and <ScrollProgress>. Aware of the app shell scroll container.' },
+  { slug: 'motion-presence', name: 'Presence & lists', cat: 'motion', lib: 'native', desc: '<Presence> for enter and exit, <Swap> cross-fades, <Collapse> to auto height and <AnimatedList> with FLIP reordering.' },
+  { slug: 'motion-text', name: 'Text animation', cat: 'motion', lib: 'native', desc: '<TextReveal> by word, character or line, <Typewriter>, <ScrambleText> and CSS text effects.' },
+  { slug: 'motion-numbers', name: 'Numbers', cat: 'motion', lib: 'native', desc: '<AnimatedNumber>, odometer-style <RollingNumber> and <FlashOnChange> for live values.' },
+  { slug: 'motion-interaction', name: 'Interaction', cat: 'motion', lib: 'native', desc: 'Hover and press utilities, feedback (shake, pop, burst), ripple and pointer effects: magnetic, tilt, spotlight.' },
+  { slug: 'motion-effects', name: 'Effects', cat: 'motion', lib: 'native', desc: 'Border beam, sheen, marquee and SVG stroke drawing for any icon.' },
+  { slug: 'motion-loaders', name: 'Loaders & status', cat: 'motion', lib: 'native', desc: '18 loaders, an animated status icon and skeleton-to-content cross-fades. Loaders keep moving when motion is off.' },
+  { slug: 'motion-transitions', name: 'Transitions', cat: 'motion', lib: 'native', desc: 'Route transitions, the theme circle reveal and the motion built into every component.' }
 ]
 
 export const componentBySlug = (slug) => COMPONENTS.find((c) => c.slug === slug)

@@ -3,15 +3,19 @@ import { Link } from 'react-router-dom'
 import { Tabs as RTabs, Accordion as RAcc, ScrollArea as RScroll } from 'radix-ui'
 import useEmblaCarousel from 'embla-carousel-react'
 import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { useIndicator } from '../../motion'
 import { ChevronRight, ChevronLeft, Plus, Check, MoreHorizontal, GripVertical, GripHorizontal } from 'lucide-react'
 import { Button, cx } from './core'
 
 /* Tabs ------------------------------------------------------------- */
 export function Tabs({ value, onValueChange, defaultValue, tabs, variant, children, className }) {
+  const list = useRef(null)
+  const ind = useIndicator(list, "[data-state='active']", [value, tabs.length, variant])
   return (
     <RTabs.Root value={value} onValueChange={onValueChange} defaultValue={defaultValue || tabs[0]?.value} className={className}>
-      <RTabs.List className={cx('tabs-list', variant)}>
+      <RTabs.List ref={list} className={cx('tabs-list', variant, 'has-indicator')}>
+        <span className={cx('qm-indicator tabs-indicator', ind.instant && 'no-anim')} style={ind.style} aria-hidden="true" />
         {tabs.map((t) => (
           <RTabs.Trigger key={t.value} value={t.value} className="tabs-trigger" disabled={t.disabled}>
             {t.icon && <t.icon />}

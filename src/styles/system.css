@@ -41,6 +41,9 @@
 .main.full-bleed { overflow: hidden; display: flex; flex-direction: column; }
 .page.full { max-width: none; width: 100%; margin: 0; padding: 0 !important; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .page.full > * { flex: 1; min-height: 0; }
+/* route transition wrapper (Quantum Motion <PageTransition>) passes the flex layout through */
+.page.full > .qm-page { display: flex; flex-direction: column; }
+.page.full > .qm-page > * { flex: 1; min-height: 0; }
 
 /* Access / permissions ---------------------------------------------- */
 .perm-table td:not(:first-child), .perm-table th:not(:first-child) { text-align: center; width: 84px; }
@@ -53,7 +56,7 @@
 .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* guard screens (Forbidden, error fallback) inside full-bleed modules */
-.page.full > .card { flex: 0 0 auto; align-self: center; width: min(560px, calc(100% - 48px)); margin: calc(var(--u) * 12) auto; }
+.page.full > .card, .page.full > .qm-page > .card { flex: 0 0 auto; align-self: center; width: min(560px, calc(100% - 48px)); margin: calc(var(--u) * 12) auto; }
 
 /* Version display styles live in components/system/AppVersion.css */
 .cmdk-hint { margin-left: auto; font-size: 11px; color: var(--fg-subtle); }

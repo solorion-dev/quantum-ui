@@ -221,9 +221,10 @@
   padding: 18px 0; border-bottom: var(--border-w) solid var(--border);
 }
 .setting-row:last-child { border-bottom: 0; }
+.setting-row > * { min-width: 0; }
 .setting-row .label { display: block; }
 .setting-row .desc { font-size: var(--fs-xs); color: var(--fg-subtle); margin-top: 3px; }
-.setting-row.stacked { grid-template-columns: 1fr; gap: 12px; }
+.setting-row.stacked { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .slider-row { display: flex; align-items: center; gap: 14px; }
 .slider-row .slider { flex: 1; }
 .slider-row output { min-width: 52px; text-align: right; font-size: var(--fs-xs); font-family: var(--font-mono); color: var(--fg-muted); }
@@ -365,7 +366,7 @@
   .settings-layout { grid-template-columns: 1fr; gap: 16px; }
   .settings-nav { position: static; flex-direction: row; overflow-x: auto; }
   .settings-nav button { flex-shrink: 0; }
-  .setting-row { grid-template-columns: 1fr; gap: 12px; }
+  .setting-row { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .search-trigger > span.grow, .search-trigger > span.row { display: none; }
   .search-trigger { width: auto; }
   .topbar { padding: 0 12px; }
@@ -395,3 +396,11 @@ a.card { color: inherit; text-decoration: none; display: block; }
 .demo-stage.col > .narrow { width: min(420px, 100%); }
 .demo-stage.col > .mid { width: min(640px, 100%); }
 .icon-grid, .grid { align-content: start; }
+
+/* Settings → Motion preview */
+.motion-preview { display: grid; gap: 18px; }
+.motion-preview-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.motion-preview-card { border: var(--border-w) solid var(--border); border-radius: var(--radius); padding: 10px 12px; display: grid; gap: 2px; min-width: 0; }
+.motion-preview-card span { font-size: var(--fs-xs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.motion-preview-card strong { font-size: var(--fs-lg, 1.15rem); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .motion-preview-cards { grid-template-columns: 1fr; } }

@@ -21,6 +21,11 @@ const P = {
 const GAP = P.num('gap', 'Gap', 0, 96, 4)
 const ALIGN_TEXT = P.sel('align', 'Align', opts('start', 'center', 'end'))
 
+/** Entrance animation shared by every block except the page root (Quantum Motion presets, played on scroll into view). */
+export const ENTRANCE_OPTIONS = ['fade-up', 'fade-in', 'blur-up', 'rise', 'zoom-in', 'slide-up', 'flip-in-x', 'clip-up', 'horizon']
+export const ENTRANCE_PROP = P.sel('entrance', 'Entrance', opts({ value: 'none', label: 'None' }, ...ENTRANCE_OPTIONS.map((v) => ({ value: v, label: v }))), { hint: 'Plays when the block scrolls into view. Follows the motion setting.' })
+export const entranceOf = (node) => (node?.id !== 'root' && node?.props?.entrance && node.props.entrance !== 'none' ? node.props.entrance : null)
+
 export const CATEGORIES = [
   { id: 'layout', label: 'Layout' },
   { id: 'content', label: 'Content' },
