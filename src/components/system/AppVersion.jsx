@@ -60,10 +60,11 @@ function Inline({ variant, As, showName, showChannel, showBuild, showDev, checkU
   const Tag = As || (rest.href ? 'a' : 'span')
   const label = variant === 'full' ? BUILD.full : versionLabel({ build: showBuild, dev: false })
   return (
-    <Tag className={cls('app-version', `app-version--${variant}`, outdated && 'is-outdated', className)} title={tooltip(BUILD)}
+    <Tag className={cls('app-version', `app-version--${variant}`, showBuild && 'app-version--build', outdated && 'is-outdated', className)} title={tooltip(BUILD)}
       data-version={BUILD.version} data-build={BUILD.build} {...rest}>
+      {showName && <span className="app-version__name">{name || BUILD.app}</span>}
       <span className="app-version__text">
-        {showName && <>{name || BUILD.app} </>}{label}
+        {label}
         {showDev && BUILD.dev && <span className="app-version__muted"> · dev</span>}
       </span>
       {outdated

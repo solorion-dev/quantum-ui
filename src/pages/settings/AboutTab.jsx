@@ -107,7 +107,7 @@ export default function AboutTab() {
             formatDate={(d) => `${format.dateTime(d)} · ${format.relative(d)}`}
             rows={[
               ['Framework', <span className="mono">React {BUILD.react} · Vite {BUILD.vite}</span>],
-              v.latest && v.latest.build !== BUILD.build && ['Deployed', <span className="mono">{v.latest.version} · build {v.latest.build}</span>]
+              !BUILD.dev && v.latest && v.latest.build !== BUILD.build && ['Deployed', <span className="mono">{v.latest.version} · build {v.latest.build}</span>]
             ].filter(Boolean)}
           />
         </CardBody>

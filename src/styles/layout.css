@@ -259,6 +259,28 @@
 .site-nav .site-container { display: flex; align-items: center; gap: 28px; height: 64px; }
 .site-nav a.link { color: var(--fg-muted); text-decoration: none; font-size: var(--fs-sm); }
 .site-nav a.link:hover { color: var(--fg); }
+.site-links { display: flex; align-items: center; gap: 24px; }
+.site-links a.link { white-space: nowrap; }
+.site-footer-inner { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px 24px; }
+.site-footer-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 20px; min-width: 0; }
+.site-footer-links a { white-space: nowrap; }
+/* mobile-first: section links move to a scrollable second row; nothing pushes the page sideways */
+@media (max-width: 760px) {
+  .site-container { padding: 0 20px; }
+  .site-nav .site-container { flex-wrap: wrap; height: auto; gap: 4px 12px; padding-top: 10px; padding-bottom: 0; }
+  .site-nav .site-container > .grow { flex: 1; }
+  .site-links { order: 10; flex: 1 0 100%; gap: 20px; overflow-x: auto; scrollbar-width: none; padding: 8px 0 10px; }
+  .site-links::-webkit-scrollbar { display: none; }
+  .site-links a.link { padding: 6px 0; }
+  .hero { padding: 72px 0 56px; }
+  .site-section { padding: 64px 0; }
+}
+@media (max-width: 479px) {
+  .site-signin { display: none; }
+  .site-nav .site-container { column-gap: 8px; }
+  .site-nav .site-container > .grow { flex: 1 1 0; min-width: 0; }
+}
+@media (max-width: 400px) { .site-open-name { display: none; } }
 .hero { padding: 120px 0 80px; text-align: center; position: relative; overflow: hidden; }
 .hero h1 { font-size: clamp(40px, 7vw, 84px); line-height: 1.02; letter-spacing: -0.035em; margin: 22px auto 0; max-width: 14ch; font-weight: var(--heading-weight); }
 .hero p { font-size: var(--fs-lg); color: var(--fg-muted); max-width: 54ch; margin: 22px auto 0; }
@@ -349,6 +371,8 @@
   .topbar { padding: 0 12px; }
   .demo-stage { padding: calc(var(--u) * 6) calc(var(--u) * 4); }
   .kit-pager { grid-template-columns: 1fr; }
+  .demo-head { flex-wrap: wrap; padding: 12px 14px; }
+  .demo-head > :first-child { flex: 1 1 200px; min-width: 0; }
   .chat { height: calc(100dvh - 60px - calc(var(--u) * 17)); border-radius: var(--radius); }
   .chat-inner { padding: 0 14px; }
   .composer { padding: 10px 12px 12px; }

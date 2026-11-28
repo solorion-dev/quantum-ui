@@ -22,7 +22,7 @@ export default function Website() {
       <header className="site-nav">
         <div className="site-container">
           <Link to="/" style={{ color: 'inherit', textDecoration: 'none' }}><Lockup size={26} /></Link>
-          <nav className="row" style={{ gap: 24 }}>
+          <nav className="site-links" aria-label="Sections">
             <a className="link" href="#features">Platform</a>
             <a className="link" href="#how">How it works</a>
             <a className="link" href="#faq">FAQ</a>
@@ -30,8 +30,8 @@ export default function Website() {
           </nav>
           <div className="grow" />
           <Button variant="ghost" icon aria-label="Toggle theme" onClick={() => update({ mode: theme === 'dark' ? 'light' : 'dark' })}>{theme === 'dark' ? <Sun /> : <Moon />}</Button>
-          <Link to="/signin" className="btn ghost">Sign in</Link>
-          <Link to="/app" className="btn primary">Open {settings.brand.app}</Link>
+          <Link to="/signin" className="btn ghost site-signin">Sign in</Link>
+          <Link to="/app" className="btn primary site-open">Open<span className="site-open-name">{settings.brand.app}</span></Link>
         </div>
       </header>
 
@@ -115,9 +115,9 @@ export default function Website() {
       </section>
 
       <footer className="site-footer">
-        <div className="site-container row between wrap">
+        <div className="site-container site-footer-inner">
           <div className="row" style={{ gap: 12 }}><HorizonMark size={20} /><Wordmark size={12}>{settings.brand.org.toUpperCase()}</Wordmark><span>© 2026</span></div>
-          <div className="row" style={{ gap: 20 }}><span className="mono">solorion.dev</span><AppVersion variant="footer" as={Link} to="/settings?tab=about" showName={false} /><Link to="/kit" className="subtle">UI kit</Link><Link to="/settings" className="subtle">Settings</Link></div>
+          <div className="site-footer-links"><span className="mono">solorion.dev</span><AppVersion variant="footer" as={Link} to="/settings?tab=about" showName={false} /><Link to="/kit" className="subtle">UI kit</Link><Link to="/settings" className="subtle">Settings</Link></div>
         </div>
       </footer>
     </div>

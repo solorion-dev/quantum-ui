@@ -21,7 +21,7 @@
 /*                                              shared libraries)        */
 /* ------------------------------------------------------------------ */
 import { readFileSync, writeFileSync, existsSync, mkdirSync, copyFileSync, chmodSync, appendFileSync } from 'node:fs'
-import { join, relative, resolve, dirname } from 'node:path'
+import { join, relative, resolve, dirname, basename } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { execFileSync } from 'node:child_process'
 import { git, loadConfig, resolveBuildInfo, stampApp, findApps, appsTouched, parseSemver, formatSemver, parseCalVer } from './versioning.mjs'
@@ -138,7 +138,7 @@ const commands = {
   init() {
     const target = positional[0] && resolve(positional[0])
     if (!target || !existsSync(join(target, 'package.json'))) die('usage: version.mjs init <app-dir>  (the folder must contain package.json)')
-    const files = ['scripts/versioning.mjs', 'scripts/version.mjs', '.githooks/pre-commit', '.githooks/post-merge', 'src/lib/version.js', 'src/components/system/AppVersion.jsx', 'src/components/system/AppVersion.css']
+    const files = ['scripts/versioning.mjs', 'scripts/version.mjs', '.githooks/pre-commit', '.githooks/post-merge', 'src/lib/version.js', 'src/components/system/AppVersion.jsx', 'src/components/system/AppVersion.css', 'scripts/Get-QuantumVersion.ps1']
     for (const f of files) {
       const dest = join(target, f)
       if (existsSync(dest) && !flags.has('--force')) { console.log(c.dim(`· kept ${f} (exists; --force overwrites)`)); continue }
@@ -160,6 +160,7 @@ const commands = {
     writeFileSync(pkgFile, JSON.stringify(pkg, null, 2) + '\n')
     console.log(`${c.ok('✓')} package.json scripts (prepare, version:*)`)
     ensureGitignore(target)
+    syncReadmeSection(target)
     const viteFile = ['vite.config.js', 'vite.config.mjs', 'vite.config.ts'].map((f) => join(target, f)).find(existsSync)
     if (viteFile) {
       let src = readFileSync(viteFile, 'utf8')
@@ -173,6 +174,19 @@ const commands = {
     try { execFileSync(process.execPath, [join(target, 'scripts/version.mjs'), 'install-hooks'], { stdio: 'inherit' }) } catch {}
     console.log(`\n  Use it:  import { AppVersion } from './components/system/AppVersion'\n           <AppVersion />  ·  <AppVersion variant="badge" />  ·  <AppVersion variant="details" />\n`)
   }
+}
+
+/** Copy the "Versioning" section (between the quantum-versioning markers) of this app's README into <target>/README.md:
+ *  replaces an older copy, or appends it. The rules then live in the primary README of every app that uses them. */
+const README_SECTION = /<!-- quantum-versioning:start[\s\S]*?<!-- quantum-versioning:end -->/
+function syncReadmeSection(target) {
+  const src = (() => { try { return readFileSync(join(APP_DIR, 'README.md'), 'utf8').match(README_SECTION)?.[0] } catch { return null } })()
+  if (!src) return console.log(c.dim('· README section not found in the source app; skipped'))
+  const file = join(target, 'README.md')
+  const body = existsSync(file) ? readFileSync(file, 'utf8') : `# ${JSON.parse(readFileSync(join(target, 'package.json'), 'utf8')).name || basename(target)}\n`
+  const next = README_SECTION.test(body) ? body.replace(README_SECTION, () => src) : `${body.replace(/\s*$/, '')}\n\n${src}\n`
+  writeFileSync(file, next)
+  console.log(`${c.ok('✓')} README.md  ${README_SECTION.test(body) ? 'Versioning section updated' : '+ Versioning section (rules and instructions)'}`)
 }
 
 const SCRIPTS = {

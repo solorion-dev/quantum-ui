@@ -109,6 +109,8 @@
   outline: none;
 }
 .input::placeholder, .textarea::placeholder { color: var(--fg-subtle); }
+/* touch screens: 16px text keeps iOS Safari from zooming into focused fields */
+@media (pointer: coarse) { .input, .textarea, [cmdk-input] { font-size: max(16px, var(--fs-sm)); } }
 .input:hover, .textarea:hover, .select-trigger:hover { border-color: var(--border-strong); }
 .input:focus, .textarea:focus, .select-trigger:focus-visible, .select-trigger[data-state='open'] { border-color: var(--fg-subtle); box-shadow: 0 0 0 3px var(--accent-soft); }
 .input[aria-invalid='true'] { border-color: var(--danger); }
@@ -232,6 +234,11 @@
   transition: background-color var(--dur) var(--ease), color var(--dur) var(--ease);
 }
 .segmented-item svg { width: 15px; height: 15px; }
+/* mobile-first: never wider than its container; extra options scroll inside the control instead of being clipped */
+.segmented { max-width: 100%; overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain; }
+.segmented::-webkit-scrollbar { display: none; }
+.segmented-item { flex-shrink: 0; }
+.segmented.block .segmented-item { flex-shrink: 1; }
 .segmented-item:hover { color: var(--fg); }
 .segmented-item[data-state='on'], .segmented-item[data-state='active'] { background: var(--surface); color: var(--fg); box-shadow: var(--shadow-sm), 0 0 0 var(--border-w) var(--border); }
 .segmented.block { display: flex; }
