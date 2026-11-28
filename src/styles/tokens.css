@@ -1,0 +1,146 @@
+/* =====================================================================
+   Quantum design tokens
+   Every value here can be driven from Settings (src/lib/settings.jsx),
+   which writes --h / --s / --radius / --density / fonts onto <html>.
+   ===================================================================== */
+
+:root {
+  --h: 0;
+  --s: 0%;
+  --font-sans: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-heading: 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'Geist Mono Variable', ui-monospace, monospace;
+  --font-size: 15px;
+  --heading-scale: 1.25;
+  --heading-weight: 600;
+  --tracking: 0em;
+  --leading: 1.55;
+  --radius: 8px;
+  --density: 1;
+  --border-w: 1px;
+  --sidebar-w: 248px;
+  --content-w: 1240px;
+
+  /* derived scale */
+  --u: calc(4px * var(--density));
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-lg: calc(var(--radius) * 1.5);
+  --radius-full: 999px;
+  --ctl-sm: calc(30px * var(--density));
+  --ctl-md: calc(36px * var(--density));
+  --ctl-lg: calc(44px * var(--density));
+
+  --fs-xs: calc(var(--font-size) * 0.8);
+  --fs-sm: calc(var(--font-size) * 0.9);
+  --fs-md: var(--font-size);
+  --fs-lg: calc(var(--font-size) * var(--heading-scale));
+  --fs-xl: calc(var(--font-size) * var(--heading-scale) * var(--heading-scale));
+  --fs-2xl: calc(var(--font-size) * var(--heading-scale) * var(--heading-scale) * var(--heading-scale));
+  --fs-3xl: calc(var(--fs-2xl) * var(--heading-scale));
+  --fs-4xl: calc(var(--fs-3xl) * var(--heading-scale) * var(--heading-scale));
+
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --dur: 160ms;
+}
+
+/* ---------- light ---------- */
+:root,
+[data-theme='light'] {
+  --bg: hsl(var(--h) var(--s) 98.8%);
+  --bg-subtle: hsl(var(--h) var(--s) 97%);
+  --surface: hsl(var(--h) var(--s) 100%);
+  --surface-2: hsl(var(--h) var(--s) 96%);
+  --muted: hsl(var(--h) var(--s) 93.5%);
+  --border: hsl(var(--h) var(--s) 88.5%);
+  --border-strong: hsl(var(--h) var(--s) 78%);
+  --fg-subtle: hsl(var(--h) calc(var(--s) * 0.6) 56%);
+  --fg-muted: hsl(var(--h) calc(var(--s) * 0.6) 39%);
+  --fg: hsl(var(--h) calc(var(--s) * 0.7) 9%);
+  --overlay: hsl(var(--h) var(--s) 8% / 0.32);
+  --glass: hsl(var(--h) var(--s) 99% / 0.78);
+  color-scheme: light;
+}
+
+/* ---------- dark ---------- */
+[data-theme='dark'] {
+  --bg: hsl(var(--h) calc(var(--s) * 0.7) 6.5%);
+  --bg-subtle: hsl(var(--h) calc(var(--s) * 0.7) 8.5%);
+  --surface: hsl(var(--h) calc(var(--s) * 0.7) 9.5%);
+  --surface-2: hsl(var(--h) calc(var(--s) * 0.7) 12.5%);
+  --muted: hsl(var(--h) calc(var(--s) * 0.7) 15%);
+  --border: hsl(var(--h) calc(var(--s) * 0.7) 18.5%);
+  --border-strong: hsl(var(--h) calc(var(--s) * 0.7) 27%);
+  --fg-subtle: hsl(var(--h) calc(var(--s) * 0.5) 50%);
+  --fg-muted: hsl(var(--h) calc(var(--s) * 0.5) 66%);
+  --fg: hsl(var(--h) calc(var(--s) * 0.5) 95.5%);
+  --overlay: hsl(0 0% 0% / 0.55);
+  --glass: hsl(var(--h) calc(var(--s) * 0.7) 8% / 0.78);
+  color-scheme: dark;
+}
+
+/* ---------- high contrast ---------- */
+[data-contrast='high'] {
+  --border: var(--border-strong);
+  --fg-muted: color-mix(in oklab, var(--fg) 82%, var(--bg));
+  --fg-subtle: color-mix(in oklab, var(--fg) 64%, var(--bg));
+}
+
+/* ---------- accent (mono by default = foreground) ---------- */
+:root {
+  --accent: var(--fg);
+  --accent-fg: var(--bg);
+  --accent-soft: color-mix(in oklab, var(--fg) 8%, transparent);
+  --ring: color-mix(in oklab, var(--accent) 55%, transparent);
+}
+
+/* ---------- status colors ---------- */
+:root {
+  --success: hsl(152 32% 40%);
+  --warning: hsl(36 62% 46%);
+  --danger: hsl(2 58% 52%);
+  --info: hsl(214 42% 52%);
+}
+[data-theme='dark'] {
+  --success: hsl(152 30% 56%);
+  --warning: hsl(38 64% 60%);
+  --danger: hsl(2 66% 64%);
+  --info: hsl(214 52% 66%);
+}
+[data-status='mono'] {
+  --success: var(--fg);
+  --warning: var(--fg-muted);
+  --danger: var(--fg);
+  --info: var(--fg-muted);
+}
+
+/* ---------- elevation ---------- */
+:root,
+[data-shadow='subtle'] {
+  --shadow-sm: 0 1px 2px hsl(var(--h) 10% 5% / 0.05);
+  --shadow-md: 0 2px 6px -1px hsl(var(--h) 10% 5% / 0.07), 0 1px 2px hsl(var(--h) 10% 5% / 0.05);
+  --shadow-lg: 0 18px 40px -12px hsl(var(--h) 10% 5% / 0.18), 0 2px 6px hsl(var(--h) 10% 5% / 0.06);
+}
+[data-shadow='none'] {
+  --shadow-sm: none;
+  --shadow-md: none;
+  --shadow-lg: 0 0 0 var(--border-w) var(--border);
+}
+[data-shadow='soft'] {
+  --shadow-sm: 0 2px 6px hsl(var(--h) 10% 5% / 0.07);
+  --shadow-md: 0 8px 24px -6px hsl(var(--h) 10% 5% / 0.14);
+  --shadow-lg: 0 30px 70px -18px hsl(var(--h) 10% 5% / 0.3);
+}
+[data-theme='dark'][data-shadow='subtle'],
+[data-theme='dark'][data-shadow='soft'] {
+  --shadow-lg: 0 24px 60px -12px hsl(0 0% 0% / 0.6), 0 0 0 1px var(--border);
+}
+
+[data-motion='reduce'] {
+  --dur: 0ms;
+}
+[data-motion='reduce'] *,
+[data-motion='reduce'] *::before,
+[data-motion='reduce'] *::after {
+  animation-duration: 0ms !important;
+  transition-duration: 0ms !important;
+}

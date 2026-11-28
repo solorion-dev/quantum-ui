@@ -1,0 +1,162 @@
+import { Fragment } from 'react'
+import { Link } from 'react-router-dom'
+import { Tabs as RTabs, Accordion as RAcc, ScrollArea as RScroll } from 'radix-ui'
+import useEmblaCarousel from 'embla-carousel-react'
+import { Panel, PanelGroup, PanelResizeHandle } from 'react-resizable-panels'
+import { useCallback, useEffect, useState } from 'react'
+import { ChevronRight, ChevronLeft, Plus, Check, MoreHorizontal, GripVertical, GripHorizontal } from 'lucide-react'
+import { Button, cx } from './core'
+
+/* Tabs ------------------------------------------------------------- */
+export function Tabs({ value, onValueChange, defaultValue, tabs, variant, children, className }) {
+  return (
+    <RTabs.Root value={value} onValueChange={onValueChange} defaultValue={defaultValue || tabs[0]?.value} className={className}>
+      <RTabs.List className={cx('tabs-list', variant)}>
+        {tabs.map((t) => (
+          <RTabs.Trigger key={t.value} value={t.value} className="tabs-trigger" disabled={t.disabled}>
+            {t.icon && <t.icon />}
+            {t.label}
+            {t.count != null && <span className="badge" style={{ height: 18, padding: '0 6px' }}>{t.count}</span>}
+          </RTabs.Trigger>
+        ))}
+      </RTabs.List>
+      {tabs.map((t) =>
+        t.content !== undefined ? (
+          <RTabs.Content key={t.value} value={t.value} className="tabs-content">{t.content}</RTabs.Content>
+        ) : null
+      )}
+      {children}
+    </RTabs.Root>
+  )
+}
+export const TabsContent = ({ value, children }) => <RTabs.Content value={value} className="tabs-content">{children}</RTabs.Content>
+
+/* Accordion -------------------------------------------------------- */
+export function Accordion({ items, type = 'single', defaultValue }) {
+  return (
+    <RAcc.Root type={type} collapsible={type === 'single' ? true : undefined} defaultValue={defaultValue} className="accordion">
+      {items.map((it, i) => (
+        <RAcc.Item key={i} value={String(i)} className="acc-item">
+          <RAcc.Header style={{ margin: 0 }}>
+            <RAcc.Trigger className="acc-trigger">{it.title}<Plus /></RAcc.Trigger>
+          </RAcc.Header>
+          <RAcc.Content className="acc-content"><div>{it.content}</div></RAcc.Content>
+        </RAcc.Item>
+      ))}
+    </RAcc.Root>
+  )
+}
+
+/* Breadcrumb ------------------------------------------------------- */
+export function Breadcrumb({ items }) {
+  return (
+    <nav aria-label="Breadcrumb" className="breadcrumb">
+      {items.map((it, i) => (
+        <Fragment key={i}>
+          {i > 0 && <ChevronRight />}
+          {i === items.length - 1 ? <span aria-current="page">{it.label}</span> : it.to ? <Link to={it.to}>{it.label}</Link> : <span>{it.label}</span>}
+        </Fragment>
+      ))}
+    </nav>
+  )
+}
+
+/* Pagination ------------------------------------------------------- */
+function pageList(page, total) {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1)
+  const out = [1]
+  const s = Math.max(2, page - 1), e = Math.min(total - 1, page + 1)
+  if (s > 2) out.push('…')
+  for (let i = s; i <= e; i++) out.push(i)
+  if (e < total - 1) out.push('…')
+  out.push(total)
+  return out
+}
+export function Pagination({ page, total, onChange }) {
+  return (
+    <nav className="pagination" aria-label="Pagination">
+      <button className="page-btn" disabled={page <= 1} onClick={() => onChange(page - 1)}><ChevronLeft />Prev</button>
+      {pageList(page, total).map((p, i) =>
+        p === '…' ? <span key={i} className="page-btn" aria-hidden><MoreHorizontal /></span> : (
+          <button key={i} className="page-btn" aria-current={p === page ? 'page' : undefined} onClick={() => onChange(p)}>{p}</button>
+        )
+      )}
+      <button className="page-btn" disabled={page >= total} onClick={() => onChange(page + 1)}>Next<ChevronRight /></button>
+    </nav>
+  )
+}
+
+/* Stepper ---------------------------------------------------------- */
+export function Stepper({ steps, current }) {
+  return (
+    <div className="stepper">
+      {steps.map((s, i) => (
+        <div key={i} className={cx('step', i < current && 'done', i === current && 'current')}>
+          <div className="step-head">
+            <div className="step-dot">{i < current ? <Check /> : i + 1}</div>
+            {i < steps.length - 1 && <div className="step-line" />}
+          </div>
+          <div>
+            <div className="step-label">{s.label}</div>
+            {s.description && <div className="step-desc">{s.description}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/* Scroll area ------------------------------------------------------ */
+export function ScrollArea({ children, height = 240, className, style }) {
+  return (
+    <RScroll.Root className={cx('scroll-root', className)} style={{ height, ...style }}>
+      <RScroll.Viewport className="scroll-viewport">{children}</RScroll.Viewport>
+      <RScroll.Scrollbar className="scroll-bar" orientation="vertical"><RScroll.Thumb className="scroll-thumb" /></RScroll.Scrollbar>
+      <RScroll.Scrollbar className="scroll-bar" orientation="horizontal"><RScroll.Thumb className="scroll-thumb" /></RScroll.Scrollbar>
+      <RScroll.Corner />
+    </RScroll.Root>
+  )
+}
+
+/* Carousel (Embla) ------------------------------------------------- */
+export function Carousel({ slides, slideBasis = '82%', loop = false }) {
+  const [ref, api] = useEmblaCarousel({ loop, align: 'start' })
+  const [idx, setIdx] = useState(0)
+  const [snaps, setSnaps] = useState([])
+  const onSelect = useCallback(() => api && setIdx(api.selectedScrollSnap()), [api])
+  useEffect(() => {
+    if (!api) return
+    setSnaps(api.scrollSnapList())
+    api.on('select', onSelect)
+    api.on('reInit', () => setSnaps(api.scrollSnapList()))
+    onSelect()
+  }, [api, onSelect])
+  return (
+    <div className="carousel">
+      <div className="carousel-viewport" ref={ref}>
+        <div className="carousel-container">
+          {slides.map((s, i) => <div className="carousel-slide" key={i} style={{ flexBasis: slideBasis }}>{s}</div>)}
+        </div>
+      </div>
+      <div className="carousel-controls">
+        <div className="carousel-dots">
+          {snaps.map((_, i) => <button key={i} className={cx('carousel-dot', i === idx && 'active')} aria-label={`Slide ${i + 1}`} onClick={() => api?.scrollTo(i)} />)}
+        </div>
+        <div className="row" style={{ gap: 6 }}>
+          <Button variant="outline" size="sm" icon aria-label="Previous" onClick={() => api?.scrollPrev()}><ChevronLeft /></Button>
+          <Button variant="outline" size="sm" icon aria-label="Next" onClick={() => api?.scrollNext()}><ChevronRight /></Button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* Resizable panels ------------------------------------------------- */
+export { Panel, PanelGroup }
+export function ResizeHandle({ direction = 'horizontal' }) {
+  return (
+    <PanelResizeHandle className="resize-handle">
+      <div className="grip">{direction === 'horizontal' ? <GripVertical /> : <GripHorizontal />}</div>
+    </PanelResizeHandle>
+  )
+}
