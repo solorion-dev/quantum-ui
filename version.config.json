@@ -1,0 +1,29 @@
+{
+  "$comment": "Quantum Versioning & Build Standard (Notion, adopted 2026-11-28). Read by the git commit hook, the Vite plugin, the `version:*` scripts and <AppVersion/>. Change the rules here only.",
+  "standard": "https://app.notion.com/p/Quantum-Versioning-Build-Standard-426cf571c0d681428451c42b036ee4f4",
+
+  "scheme": "calver",
+
+  "formats": {
+    "version": "v{date}.{n}-{channel}",
+    "build": "{hhmm}-{hash}{dirty}",
+    "full": "{version}+build.{build}",
+    "imageTag": "{date}.{n}-{channel}-{build}",
+    "release": "{App}-{version}"
+  },
+
+  "channels": {
+    "order": ["stable", "rc", "exp", "dev"],
+    "branches": {
+      "main": "stable",
+      "master": "stable",
+      "staging": "rc",
+      "rc/*": "rc",
+      "exp/*": "exp",
+      "feat/*": "exp",
+      "*": "dev"
+    },
+    "noGit": "dev",
+    "urls": {}
+  }
+}

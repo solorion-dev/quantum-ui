@@ -1,16 +1,21 @@
 import { Command } from 'cmdk'
 import { Dialog as RDialog } from 'radix-ui'
 import { useNavigate } from 'react-router-dom'
-import { Search, Sun, Moon, Monitor, RotateCcw, Component, Hash, CornerDownLeft, ArrowUp, ArrowDown, Contrast, Sparkles } from 'lucide-react'
+import { Search, Sun, Moon, Monitor, RotateCcw, Component, Hash, CornerDownLeft, ArrowUp, ArrowDown, Contrast, Sparkles, Info } from 'lucide-react'
 import { toast } from 'sonner'
 import { useSettings, ACCENTS } from '../lib/settings'
 import { WORKSPACE_NAV, PAGES_NAV, SETTINGS_NAV } from './nav'
 import { COMPONENTS, CATEGORIES } from '../kit/meta'
 import { Kbd } from '../components/ui/core'
+import { useI18n } from '../lib/i18n'
+import { FEATURES } from '../app.config'
+import { BUILD, VERSION_CORE } from '../lib/version'
 
 export function CommandMenu({ open, onOpenChange }) {
   const navigate = useNavigate()
   const { settings, update, reset } = useSettings()
+  const { t } = useI18n()
+  const L = (it) => (it.labelKey ? t(it.labelKey, { default: it.label }) : it.label)
   const go = (to) => { onOpenChange(false); navigate(to) }
   const run = (fn) => () => { onOpenChange(false); fn() }
 
@@ -31,8 +36,8 @@ export function CommandMenu({ open, onOpenChange }) {
               <Command.Empty>No results found.</Command.Empty>
               <Command.Group heading="Workspace">
                 {[...WORKSPACE_NAV, SETTINGS_NAV].map((it) => (
-                  <Command.Item key={it.to} value={`go ${it.label}`} onSelect={() => go(it.to)}>
-                    <it.icon />{it.label}
+                  <Command.Item key={it.to} value={`go ${it.label} ${L(it)}`} onSelect={() => go(it.to)}>
+                    <it.icon />{L(it)}
                   </Command.Item>
                 ))}
               </Command.Group>
@@ -49,7 +54,7 @@ export function CommandMenu({ open, onOpenChange }) {
                 ))}
                 <Command.Item value="reset all settings defaults" onSelect={run(() => { reset(); toast.success('Settings restored to defaults') })}><RotateCcw />Reset all settings</Command.Item>
               </Command.Group>
-              {CATEGORIES.map((cat) => (
+              {FEATURES.kit && CATEGORIES.map((cat) => (
                 <Command.Group key={cat.id} heading={`Components · ${cat.label}`}>
                   {COMPONENTS.filter((c) => c.cat === cat.id).map((c) => (
                     <Command.Item key={c.slug} value={`component ${c.name} ${c.slug}`} onSelect={() => go(`/kit/${c.slug}`)}>
@@ -60,9 +65,12 @@ export function CommandMenu({ open, onOpenChange }) {
               ))}
               <Command.Group heading="Pages">
                 {PAGES_NAV.map((it) => (
-                  <Command.Item key={it.to} value={`page ${it.label}`} onSelect={() => go(it.to)}><it.icon />{it.label}</Command.Item>
+                  <Command.Item key={it.to} value={`page ${it.label} ${L(it)}`} onSelect={() => go(it.to)}><it.icon />{L(it)}</Command.Item>
                 ))}
                 <Command.Item value="settings server connection" onSelect={() => go('/settings?tab=server')}><Hash />Server connection</Command.Item>
+                <Command.Item value="settings access roles permissions sign in" onSelect={() => go('/settings?tab=access')}><Hash />Account & access</Command.Item>
+                <Command.Item value="settings language region locale translate" onSelect={() => go('/settings?tab=region')}><Hash />Language & region</Command.Item>
+                <Command.Item value={`about version release build update ${BUILD.version} ${BUILD.build}`} onSelect={() => go('/settings?tab=about')}><Info />About {settings.brand.app}<span className="cmdk-hint mono">{VERSION_CORE} · {BUILD.channel}</span></Command.Item>
               </Command.Group>
             </Command.List>
             <div className="cmdk-footer">

@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
+import APP from '../app.json'
 
 /* ------------------------------------------------------------------ */
 /*  Design options                                                     */
@@ -75,10 +76,7 @@ export const DEFAULTS = {
   contentWidth: 1240,
   reduceMotion: false,
   brand: {
-    org: 'Solorion',
-    app: 'Quantum',
-    host: 'Tritium',
-    tagline: 'Light, from home.',
+    ...APP.brand,
     logo: null // data URL of an uploaded logo; null = built-in Horizon Disc
   },
   server: {
@@ -88,11 +86,19 @@ export const DEFAULTS = {
     temperature: 0.7,
     stream: true,
     demoMode: true,
-    systemPrompt: 'You are Quantum, the local AI assistant hosted by Solorion on the Tritium server. Be concise and precise.'
+    systemPrompt: `You are ${APP.brand.app}, the local AI assistant hosted by ${APP.brand.org} on the ${APP.brand.host} server. Be concise and precise.`
+  },
+  locale: 'auto', // 'auto' follows the browser; otherwise a key of LOCALES
+  auth: {
+    required: false, // when true, every app route needs a signed-in session
+    provider: 'demo', // demo | http
+    authUrl: '/api/auth', // http provider: POST {authUrl}/login, /mfa, /logout
+    mfa: true,
+    sessionHours: 8
   }
 }
 
-const STORAGE_KEY = 'quantum.settings'
+const STORAGE_KEY = `${APP.id}.settings`
 
 function load() {
   try {
@@ -101,7 +107,8 @@ function load() {
       ...DEFAULTS,
       ...raw,
       brand: { ...DEFAULTS.brand, ...(raw.brand || {}) },
-      server: { ...DEFAULTS.server, ...(raw.server || {}) }
+      server: { ...DEFAULTS.server, ...(raw.server || {}) },
+      auth: { ...DEFAULTS.auth, ...(raw.auth || {}) }
     }
   } catch {
     return DEFAULTS
@@ -213,7 +220,8 @@ export function SettingsProvider({ children }) {
         ...prev,
         ...next,
         brand: { ...prev.brand, ...(next.brand || {}) },
-        server: { ...prev.server, ...(next.server || {}) }
+        server: { ...prev.server, ...(next.server || {}) },
+        auth: { ...prev.auth, ...(next.auth || {}) }
       }
     })
   }, [])
@@ -232,7 +240,9 @@ export const SECTION_KEYS = {
   typography: ['fontSans', 'fontHeading', 'fontMono', 'fontSize', 'headingScale', 'headingWeight', 'letterSpacing', 'lineHeight'],
   layout: ['radius', 'density', 'borderWidth', 'shadow', 'sidebarWidth', 'contentWidth', 'reduceMotion'],
   brand: ['brand'],
-  server: ['server']
+  server: ['server'],
+  access: ['auth'],
+  region: ['locale']
 }
 
 export function useSettings() {

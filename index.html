@@ -5,13 +5,13 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#141414" />
-    <meta name="description" content="Quantum — the Solorion UI kit and control surface for a local AI server." />
-    <title>Quantum · Solorion</title>
+    <meta name="theme-color" content="%APP_THEME%" />
+    <meta name="description" content="%APP_DESCRIPTION%" />
+    <title>%APP_TITLE%</title>
     <script>
       // Apply saved theme before paint to avoid a flash.
       try {
-        var s = JSON.parse(localStorage.getItem('quantum.settings') || '{}');
+        var s = JSON.parse(localStorage.getItem('%APP_ID%.settings') || '{}');
         var m = s.mode || 'system';
         var dark = m === 'dark' || (m === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
         document.documentElement.dataset.theme = dark ? 'dark' : 'light';

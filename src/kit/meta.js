@@ -15,7 +15,10 @@ export const LIBS = {
   panels: { name: 'react-resizable-panels', license: 'MIT', url: 'https://github.com/bvaughn/react-resizable-panels' },
   fontsource: { name: 'Fontsource', license: 'OFL / MIT', url: 'https://fontsource.org' },
   markdown: { name: 'react-markdown', license: 'MIT', url: 'https://github.com/remarkjs/react-markdown' },
-  dnd: { name: 'dnd kit', license: 'MIT', url: 'https://dndkit.com' }
+  dnd: { name: 'dnd kit', license: 'MIT', url: 'https://dndkit.com' },
+  rhf: { name: 'React Hook Form + Zod', license: 'MIT', url: 'https://react-hook-form.com' },
+  query: { name: 'TanStack Query', license: 'MIT', url: 'https://tanstack.com/query' },
+  intl: { name: 'Intl (platform)', license: 'Built-in', url: 'https://developer.mozilla.org/docs/Web/JavaScript/Reference/Global_Objects/Intl' }
 }
 
 export const CATEGORIES = [
@@ -25,7 +28,8 @@ export const CATEGORIES = [
   { id: 'display', label: 'Data display' },
   { id: 'feedback', label: 'Feedback & overlays' },
   { id: 'navigation', label: 'Navigation' },
-  { id: 'layout', label: 'Layout' }
+  { id: 'layout', label: 'Layout' },
+  { id: 'system', label: 'App infrastructure' }
 ]
 
 export const COMPONENTS = [
@@ -88,7 +92,15 @@ export const COMPONENTS = [
   { slug: 'resizable', name: 'Resizable panels', cat: 'layout', lib: 'panels', desc: 'Drag-to-resize split layouts.' },
   { slug: 'scroll-area', name: 'Scroll area', cat: 'layout', lib: 'radix', desc: 'Custom-styled cross-browser scroll containers.' },
   { slug: 'carousel', name: 'Carousel', cat: 'layout', lib: 'embla', desc: 'Swipeable slides with dots and arrows.' },
-  { slug: 'separator', name: 'Separator', cat: 'layout', lib: 'radix', desc: 'Horizontal, vertical and labelled dividers.' }
+  { slug: 'separator', name: 'Separator', cat: 'layout', lib: 'radix', desc: 'Horizontal, vertical and labelled dividers.' },
+  // App infrastructure
+  { slug: 'validation', name: 'Validated forms', cat: 'system', lib: 'rhf', desc: 'Zod schemas bound to kit controls with useZodForm, FormField and server-side field errors.' },
+  { slug: 'data', name: 'Data fetching', cat: 'system', lib: 'query', desc: 'Cached, deduplicated queries and an API client with retries — with a chaos panel to simulate latency and failures.' },
+  { slug: 'notifications', name: 'Notifications', cat: 'system', lib: 'native', desc: 'One notify() call for toasts, the persisted bell inbox and optional OS notifications.' },
+  { slug: 'i18n', name: 'Internationalization', cat: 'system', lib: 'intl', desc: 'Translations with plural rules plus locale-aware number, date, relative-time and byte formatting.' },
+  { slug: 'access', name: 'Auth & permissions', cat: 'system', lib: 'native', desc: 'Sessions, roles, the <Can> guard and route-level permissions driven by app.config.js.' },
+  { slug: 'errors', name: 'Error boundaries', cat: 'system', lib: 'native', desc: 'Contain crashes to a widget, report them centrally, recover with resetKeys.' },
+  { slug: 'version', name: 'App version', cat: 'system', lib: 'native', desc: '<AppVersion/>: the automatic vYYYY.MM.DD.N-CHANNEL display. Versions are stamped on every git commit; build HHMM-hash is added at build time.' }
 ]
 
 export const componentBySlug = (slug) => COMPONENTS.find((c) => c.slug === slug)

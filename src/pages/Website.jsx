@@ -3,6 +3,7 @@ import { ArrowRight, Lock, Cpu, BrainCircuit, Bot, Plug, Smartphone, Check, Gith
 import { useSettings, resolveTheme } from '../lib/settings'
 import { Lockup, HorizonMark, Wordmark } from '../components/brand/Logo'
 import { Button, Badge, Card, Accordion, Avatar } from '../components/ui'
+import { AppVersion } from '../components/system/AppVersion'
 
 const FEATURES = [
   { icon: Lock, t: 'Private by default', d: 'Models, memory and files never leave the machine at home.' },
@@ -116,7 +117,7 @@ export default function Website() {
       <footer className="site-footer">
         <div className="site-container row between wrap">
           <div className="row" style={{ gap: 12 }}><HorizonMark size={20} /><Wordmark size={12}>{settings.brand.org.toUpperCase()}</Wordmark><span>© 2026</span></div>
-          <div className="row" style={{ gap: 20 }}><span className="mono">solorion.dev</span><Link to="/kit" className="subtle">UI kit</Link><Link to="/settings" className="subtle">Settings</Link></div>
+          <div className="row" style={{ gap: 20 }}><span className="mono">solorion.dev</span><AppVersion variant="footer" as={Link} to="/settings?tab=about" showName={false} /><Link to="/kit" className="subtle">UI kit</Link><Link to="/settings" className="subtle">Settings</Link></div>
         </div>
       </footer>
     </div>

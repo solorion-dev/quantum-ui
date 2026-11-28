@@ -1,0 +1,8 @@
+{
+  "$comment": "Stamped automatically on every commit by .githooks/pre-commit (Quantum Versioning & Build Standard). Do not edit.",
+  "version": "v2026.11.28.3-stable",
+  "date": "2026.11.28",
+  "n": 3,
+  "channel": "stable",
+  "stampedAt": "2026-11-28T10:06:27Z"
+}

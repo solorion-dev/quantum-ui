@@ -1,24 +1,23 @@
-import {
-  LayoutDashboard, MessagesSquare, Boxes, Bot, BrainCircuit, KanbanSquare, Server, Globe, LogIn, FileQuestion,
-  Component, Settings, Palette
-} from 'lucide-react'
+import { Globe, LogIn, FileQuestion, Component, Settings, Palette } from 'lucide-react'
+import { MODULES, NAV_SECTIONS, FEATURES } from '../app.config'
 
-export const WORKSPACE_NAV = [
-  { to: '/app', label: 'Overview', icon: LayoutDashboard, end: true },
-  { to: '/app/chat', label: 'Chat', icon: MessagesSquare, badge: 'AI' },
-  { to: '/app/models', label: 'Models', icon: Boxes },
-  { to: '/app/agents', label: 'Agents', icon: Bot },
-  { to: '/app/memory', label: 'Memory', icon: BrainCircuit },
-  { to: '/app/tasks', label: 'Tasks', icon: KanbanSquare },
-  { to: '/app/tritium', label: 'Tritium', icon: Server }
-]
+const toItem = (m) => ({ to: m.path, label: m.label, labelKey: m.labelKey, icon: m.icon, end: m.end, badge: m.badge, permission: m.permission, id: m.id })
+
+/** Sidebar sections built from app.config MODULES. */
+export const NAV = NAV_SECTIONS.map((s) => ({
+  ...s,
+  items: MODULES.filter((m) => m.section === s.id && (!m.feature || FEATURES[m.feature])).map(toItem)
+})).filter((s) => s.items.length)
+
+/** Flat list of every module that appears in navigation (command palette, etc.). */
+export const WORKSPACE_NAV = NAV.flatMap((s) => s.items)
 
 export const PAGES_NAV = [
-  { to: '/', label: 'Website', icon: Globe },
-  { to: '/signin', label: 'Sign in', icon: LogIn },
-  { to: '/404-demo', label: 'Not found', icon: FileQuestion }
+  ...(FEATURES.website ? [{ to: '/', label: 'Website', labelKey: 'nav.website', icon: Globe }] : []),
+  { to: '/signin', label: 'Sign in', labelKey: 'nav.signin', icon: LogIn },
+  { to: '/404-demo', label: 'Not found', labelKey: 'nav.notfound', icon: FileQuestion }
 ]
 
-export const KIT_NAV = { to: '/kit', label: 'Components', icon: Component }
-export const SETTINGS_NAV = { to: '/settings', label: 'Settings', icon: Settings }
+export const KIT_NAV = { to: '/kit', label: 'Components', labelKey: 'nav.components', icon: Component }
+export const SETTINGS_NAV = { to: '/settings', label: 'Settings', labelKey: 'nav.settings', icon: Settings }
 export const THEME_NAV = { to: '/settings?tab=appearance', label: 'Theme', icon: Palette }

@@ -3,6 +3,7 @@ import * as Fo from './forms'
 import * as D from './display'
 import * as Fb from './feedback'
 import * as N from './navigation'
+import * as S from './system'
 
 export const DEMOS = {
   colors: F.Colors, typography: F.Typography, icons: F.Icons, spacing: F.Spacing, elevation: F.Elevation, brand: F.Brand,
@@ -15,5 +16,6 @@ export const DEMOS = {
   popover: Fb.PopoverDemo, tooltip: Fb.TooltipDemo, 'hover-card': Fb.HoverCardDemo,
   tabs: N.TabsDemo, accordion: N.AccordionDemo, breadcrumb: N.BreadcrumbDemo, pagination: N.PaginationDemo, stepper: N.StepperDemo,
   dropdown: N.DropdownDemo, 'context-menu': N.ContextMenuDemo, command: N.CommandDemo, sidebar: N.SidebarDemo,
-  resizable: N.ResizableDemo, 'scroll-area': N.ScrollAreaDemo, carousel: N.CarouselDemo, separator: N.SeparatorDemo
+  resizable: N.ResizableDemo, 'scroll-area': N.ScrollAreaDemo, carousel: N.CarouselDemo, separator: N.SeparatorDemo,
+  validation: S.ValidationDemo, data: S.DataDemo, notifications: S.NotificationsDemo, i18n: S.I18nDemo, access: S.AccessDemo, errors: S.ErrorsDemo, version: S.VersionDemo
 }

@@ -24,16 +24,35 @@ import './styles/tokens.css'
 import './styles/base.css'
 import './styles/components.css'
 import './styles/layout.css'
+import './styles/system.css'
+import './styles/creator.css'
 
+import { QueryClientProvider } from '@tanstack/react-query'
 import { SettingsProvider } from './lib/settings'
+import { I18nProvider } from './lib/i18n'
+import { AuthProvider } from './lib/auth'
+import { queryClient } from './lib/query'
+import { installGlobalErrorHandlers } from './lib/errors'
+import { ErrorBoundary } from './components/system/ErrorBoundary'
 import App from './App'
 
+installGlobalErrorHandlers()
+
+/* Provider order: settings → i18n → auth → data → router → app. */
 createRoot(document.getElementById('root')).render(
   <StrictMode>
     <SettingsProvider>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <I18nProvider>
+        <AuthProvider>
+          <QueryClientProvider client={queryClient}>
+            <BrowserRouter>
+              <ErrorBoundary name="root">
+                <App />
+              </ErrorBoundary>
+            </BrowserRouter>
+          </QueryClientProvider>
+        </AuthProvider>
+      </I18nProvider>
     </SettingsProvider>
   </StrictMode>
 )

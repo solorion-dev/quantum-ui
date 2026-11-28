@@ -1,0 +1,23 @@
+{
+  "id": "quantum",
+  "brand": {
+    "org": "Solorion",
+    "app": "Quantum",
+    "host": "Tritium",
+    "tagline": "Light, from home."
+  },
+  "manifest": {
+    "description": "Quantum UI kit & control surface for the Solorion local AI server on Tritium.",
+    "themeColor": "#141414",
+    "backgroundColor": "#FCFBF7"
+  },
+  "features": {
+    "website": true,
+    "kit": true,
+    "creator": true,
+    "i18n": true,
+    "notifications": true,
+    "demoData": true
+  },
+  "home": "/app"
+}

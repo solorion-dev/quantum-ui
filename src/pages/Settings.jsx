@@ -1,11 +1,15 @@
 import { useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { toast } from 'sonner'
-import { Palette, Type, LayoutGrid, Sparkle, Server, Wrench, Check, Sun, Moon, Monitor, RotateCcw, Upload, Download, Trash2, Plug, Eye, EyeOff, Copy, ImageUp } from 'lucide-react'
+import { Palette, Type, LayoutGrid, Sparkle, Server, Wrench, Check, Sun, Moon, Monitor, RotateCcw, Upload, Download, Trash2, Plug, Eye, EyeOff, Copy, ImageUp, ShieldCheck, Languages, LogOut, BellRing, Info } from 'lucide-react'
 import { useSettings, PALETTES, ACCENTS, FONTS, DENSITIES, DEFAULTS } from '../lib/settings'
 import { testConnection } from '../lib/quantum'
+import { useAuth, ROLES, PERMISSIONS, ADAPTERS, roleCan } from '../lib/auth'
+import { useI18n, LOCALES, resolveLocale } from '../lib/i18n'
+import { requestSystemPermission, systemPermission, notify } from '../lib/notifications'
 import { PageHeader, Card, CardHeader, CardBody, CardFooter, Button, Badge, Select, Slider, Switch, Segmented, Field, Input, InputGroup, Textarea, AlertDialog, Alert, Progress, Avatar, Checkbox, CodeBlock, cx } from '../components/ui'
 import { BrandMark, HorizonMark, Wordmark } from '../components/brand/Logo'
+import AboutTab from './settings/AboutTab'
 
 const TABS = [
   { id: 'appearance', label: 'Appearance', icon: Palette },
@@ -13,7 +17,10 @@ const TABS = [
   { id: 'layout', label: 'Layout & sizing', icon: LayoutGrid },
   { id: 'brand', label: 'Brand', icon: Sparkle },
   { id: 'server', label: 'Server', icon: Server },
-  { id: 'advanced', label: 'Import / export', icon: Wrench }
+  { id: 'access', label: 'Account & access', icon: ShieldCheck },
+  { id: 'region', label: 'Language & region', icon: Languages },
+  { id: 'advanced', label: 'Import / export', icon: Wrench },
+  { id: 'about', label: 'About', icon: Info }
 ]
 
 function Row({ label, desc, children, stacked }) {
@@ -254,6 +261,120 @@ function ServerTab() {
   )
 }
 
+function AccessTab() {
+  const { settings: s, update } = useSettings()
+  const { user, role, setRole, signOut, session, can } = useAuth()
+  const { format } = useI18n()
+  const [perm, setPerm] = useState(systemPermission())
+  const a = s.auth
+  return (
+    <div className="stack lg">
+      <SectionCard title="Session" description="Who is signed in on this device.">
+        {user ? (
+          <>
+            <Row label={user.name} desc={user.email}><Badge>{ROLES[role]?.label || role}</Badge></Row>
+            <Row label="Expires" desc={`Provider: ${ADAPTERS[session?.provider]?.label || session?.provider}`}>
+              <span className="mono subtle" style={{ fontSize: 'var(--fs-sm)' }}>{format.dateTime(session.expiresAt)}</span>
+            </Row>
+            <Row label="Sign out" desc="Ends the session on this device."><Button variant="outline" size="sm" onClick={() => { signOut(); toast('Signed out') }}><LogOut />Sign out</Button></Row>
+          </>
+        ) : (
+          <Row label="Not signed in" desc="Browse as a guest with viewer permissions."><a className="btn primary sm" href="/signin">Sign in</a></Row>
+        )}
+      </SectionCard>
+
+      <SectionCard title="Access control" description="How the app authenticates users." section="access">
+        <Row label="Require sign-in" desc="Redirect every app route to /signin until authenticated.">
+          <Switch checked={a.required} onCheckedChange={(v) => update({ auth: { required: v } })} />
+        </Row>
+        <Row label="Provider" desc="Demo works offline. HTTP calls your backend.">
+          <Segmented value={a.provider} onValueChange={(v) => update({ auth: { provider: v } })} options={Object.entries(ADAPTERS).map(([k, v]) => ({ value: k, label: v.label }))} />
+        </Row>
+        {a.provider === 'http' && (
+          <Row label="Auth endpoint" desc="POST /login, /mfa and /logout under this URL." stacked>
+            <Input className="mono" value={a.authUrl} onChange={(e) => update({ auth: { authUrl: e.target.value } })} />
+          </Row>
+        )}
+        <Row label="Two-step verification" desc="Ask for a 6-digit code after the password.">
+          <Switch checked={a.mfa} onCheckedChange={(v) => update({ auth: { mfa: v } })} />
+        </Row>
+        <Row label="Session length" desc="Hours until users must sign in again.">
+          <SliderRow value={a.sessionHours} min={1} max={72} onChange={(v) => update({ auth: { sessionHours: v } })} fmt={(v) => `${v} h`} label="Session length" />
+        </Row>
+      </SectionCard>
+
+      <SectionCard title="Roles & permissions" description="Preview the app as another role. Locked pages show a 403 screen and a lock in the sidebar.">
+        <Row label="Demo role" stacked>
+          <div className="choice-grid" style={{ gridTemplateColumns: 'repeat(2, minmax(0, 1fr))' }}>
+            {Object.entries(ROLES).map(([k, r]) => (
+              <button key={k} className="choice" aria-pressed={role === k} disabled={!user} onClick={() => { setRole(k); toast(`Now viewing as ${r.label}`) }} style={{ textAlign: 'left', padding: 12 }}>
+                <div style={{ fontWeight: 550 }}>{r.label}</div>
+                <div className="subtle" style={{ fontSize: 'var(--fs-xs)' }}>{r.description}</div>
+              </button>
+            ))}
+          </div>
+        </Row>
+        <div className="table-wrap" style={{ margin: '6px 0 10px' }}>
+          <table className="table perm-table">
+            <thead><tr><th>Permission</th>{Object.values(ROLES).map((r) => <th key={r.label} style={{ textAlign: 'center' }}>{r.label}</th>)}</tr></thead>
+            <tbody>
+              {Object.entries(PERMISSIONS).map(([p, d]) => (
+                <tr key={p}>
+                  <td><div className="mono" style={{ fontSize: 12 }}>{p}</div><div className="subtle" style={{ fontSize: 'var(--fs-xs)' }}>{d}</div></td>
+                  {Object.keys(ROLES).map((r) => <td key={r} style={{ textAlign: 'center' }}>{roleCan(r, p) ? <Check style={{ width: 14 }} /> : <span className="subtle">—</span>}</td>)}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </SectionCard>
+
+      <SectionCard title="System notifications" description="Let the installed app show OS notifications when it’s in the background.">
+        <Row label="Permission" desc={perm === 'unsupported' ? 'Not supported in this browser.' : `Current: ${perm}`}>
+          <div className="row">
+            <Button variant="outline" size="sm" disabled={perm !== 'default'} onClick={async () => setPerm(await requestSystemPermission())}><BellRing />Allow</Button>
+            <Button variant="ghost" size="sm" onClick={() => notify({ title: 'Test notification', body: 'Delivered by the notification center.', tone: 'success', system: true })}>Send test</Button>
+          </div>
+        </Row>
+      </SectionCard>
+    </div>
+  )
+}
+
+function RegionTab() {
+  const { settings: s, update } = useSettings()
+  const { locale, format, t } = useI18n()
+  const sample = new Date(Date.now() - 3 * 36e5)
+  return (
+    <div className="stack lg">
+      <SectionCard title="Language" description="Interface language for navigation, account, auth and system messages." section="region">
+        <Row label="Language" desc={s.locale === 'auto' ? `Following your browser (${LOCALES[resolveLocale('auto')].native})` : undefined}>
+          <Select value={s.locale} onValueChange={(v) => update({ locale: v })} style={{ minWidth: 200 }}
+            options={[{ value: 'auto', label: 'Automatic' }, ...Object.entries(LOCALES).map(([k, l]) => ({ value: k, label: l.native, hint: l.label }))]} />
+        </Row>
+      </SectionCard>
+      <SectionCard title="Formatting preview" description="Numbers, dates and units use the browser’s Intl APIs for the active locale.">
+        <DescriptionListLite items={[
+          ['Locale', <span className="mono">{locale}</span>],
+          ['Number', format.number(1234567.891)],
+          ['Compact', format.compact(48200000)],
+          ['Currency', format.currency(1499.5)],
+          ['Percent', format.percent(0.873, 1)],
+          ['Date', format.date(sample, { dateStyle: 'full' })],
+          ['Time', format.time(sample)],
+          ['Relative', format.relative(sample)],
+          ['Bytes', format.bytes(7.3 * 1024 ** 4)],
+          ['List', format.list(['Hub', 'MCP Gateway', 'Memory'])],
+          ['Plural', t('notif.unread', { count: 1 }) + ' · ' + t('notif.unread', { count: 5 })]
+        ]} />
+      </SectionCard>
+    </div>
+  )
+}
+const DescriptionListLite = ({ items }) => (
+  <dl className="dl" style={{ margin: '8px 0 14px' }}>{items.map(([k, v]) => <div key={k} style={{ display: 'contents' }}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
+)
+
 function Advanced() {
   const { settings, setSettings, reset } = useSettings()
   const fileRef = useRef(null)
@@ -271,7 +392,7 @@ function Advanced() {
     f.text().then((t) => {
       try {
         const parsed = JSON.parse(t)
-        setSettings({ ...DEFAULTS, ...parsed, brand: { ...DEFAULTS.brand, ...(parsed.brand || {}) }, server: { ...DEFAULTS.server, ...(parsed.server || {}) } })
+        setSettings({ ...DEFAULTS, ...parsed, brand: { ...DEFAULTS.brand, ...(parsed.brand || {}) }, server: { ...DEFAULTS.server, ...(parsed.server || {}) }, auth: { ...DEFAULTS.auth, ...(parsed.auth || {}) } })
         toast.success('Settings imported')
       } catch { toast.error('Invalid settings file') }
     })
@@ -325,7 +446,7 @@ export default function Settings() {
   const [params, setParams] = useSearchParams()
   const tab = TABS.some((t) => t.id === params.get('tab')) ? params.get('tab') : 'appearance'
   const setTab = (id) => setParams({ tab: id }, { replace: true })
-  const Body = { appearance: Appearance, typography: Typography, layout: LayoutTab, brand: BrandTab, server: ServerTab, advanced: Advanced }[tab]
+  const Body = { appearance: Appearance, typography: Typography, layout: LayoutTab, brand: BrandTab, server: ServerTab, access: AccessTab, region: RegionTab, advanced: Advanced, about: AboutTab }[tab]
   return (
     <>
       <PageHeader eyebrow="Preferences" title="Settings" description="Customize color, type, sizing, brand and the AI server connection. Changes apply instantly and are saved in this browser." />

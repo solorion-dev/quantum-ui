@@ -3,13 +3,20 @@ import { NavLink, Outlet, useLocation, useNavigate, Link } from 'react-router-do
 import { Collapsible, Dialog as RDialog } from 'radix-ui'
 import {
   Search, Sun, Moon, Monitor, Bell, PanelLeft, ChevronRight, LogOut, User, Settings as SettingsIcon, Download, WifiOff,
-  RefreshCw, Keyboard, LifeBuoy, Check
+  RefreshCw, Keyboard, LifeBuoy, Check, LogIn, Trash2, BellOff, Lock
 } from 'lucide-react'
 import { useSettings } from '../lib/settings'
-import { WORKSPACE_NAV, PAGES_NAV, KIT_NAV, SETTINGS_NAV } from './nav'
+import { useI18n } from '../lib/i18n'
+import { useAuth, ROLES } from '../lib/auth'
+import { useNotifications } from '../lib/notifications'
+import { AppVersion } from '../components/system/AppVersion'
+import { MODULES, FEATURES } from '../app.config'
+import { ErrorBoundary } from '../components/system/ErrorBoundary'
+import { NAV, PAGES_NAV, KIT_NAV, SETTINGS_NAV } from './nav'
 import { CATEGORIES, COMPONENTS } from '../kit/meta'
 import { BrandMark } from '../components/brand/Logo'
-import { Button, Badge, Avatar, Kbd, cx } from '../components/ui/core'
+import { Button, Badge, Avatar, Kbd, EmptyState, cx } from '../components/ui/core'
+import { Tabs } from '../components/ui/navigation'
 import { DropdownMenu, Popover, Tooltip } from '../components/ui/overlays'
 import { CommandMenu } from './CommandMenu'
 import { usePwa } from '../lib/pwa'
@@ -17,11 +24,14 @@ import { toast } from 'sonner'
 
 function NavItem({ item, onNavigate }) {
   const Icon = item.icon
+  const { t } = useI18n()
+  const { can } = useAuth()
+  const locked = item.permission && !can(item.permission)
   return (
-    <NavLink to={item.to} end={item.end} className={({ isActive }) => cx('nav-item', isActive && 'active')} onClick={onNavigate}>
+    <NavLink to={item.to} end={item.end} className={({ isActive }) => cx('nav-item', isActive && 'active', locked && 'locked')} onClick={onNavigate}>
       <Icon />
-      <span className="grow truncate">{item.label}</span>
-      {item.badge && <span className="nav-badge">{item.badge}</span>}
+      <span className="grow truncate">{item.labelKey ? t(item.labelKey, { default: item.label }) : item.label}</span>
+      {locked ? <Lock className="nav-lock" /> : item.badge != null && <span className="nav-badge">{item.badge}</span>}
     </NavLink>
   )
 }
@@ -60,6 +70,7 @@ function KitTree({ onNavigate }) {
 
 export function SidebarContent({ onNavigate }) {
   const { settings } = useSettings()
+  const { t } = useI18n()
   return (
     <>
       <Link to="/app" className="sidebar-brand" onClick={onNavigate}>
@@ -70,25 +81,37 @@ export function SidebarContent({ onNavigate }) {
         </div>
       </Link>
       <nav className="sidebar-scroll">
+        {NAV.map((sec) => (
+          <div className="nav-section" key={sec.id}>
+            <div className="nav-label">{t(sec.labelKey, { default: sec.label })}</div>
+            {sec.items.map((it) => <NavItem key={it.to} item={it} onNavigate={onNavigate} />)}
+          </div>
+        ))}
+        {FEATURES.kit && (
+          <div className="nav-section">
+            <div className="nav-label">{t('nav.uikit')}</div>
+            <KitTree onNavigate={onNavigate} />
+          </div>
+        )}
         <div className="nav-section">
-          <div className="nav-label">Workspace</div>
-          {WORKSPACE_NAV.map((it) => <NavItem key={it.to} item={it} onNavigate={onNavigate} />)}
-        </div>
-        <div className="nav-section">
-          <div className="nav-label">UI kit</div>
-          <KitTree onNavigate={onNavigate} />
-        </div>
-        <div className="nav-section">
-          <div className="nav-label">Pages</div>
+          <div className="nav-label">{t('nav.pages')}</div>
           {PAGES_NAV.map((it) => <NavItem key={it.to} item={it} onNavigate={onNavigate} />)}
         </div>
       </nav>
       <div className="sidebar-foot">
         <NavItem item={SETTINGS_NAV} onNavigate={onNavigate} />
         <ServerPill />
+        <VersionTag onNavigate={onNavigate} />
       </div>
     </>
   )
+}
+
+/** Automatic version line: links to Settings → About and shows "Update" when a newer build is deployed. */
+function VersionTag({ onNavigate }) {
+  const { settings } = useSettings()
+  const pwa = usePwa()
+  return <AppVersion variant="tag" as={Link} to="/settings?tab=about" onClick={onNavigate} name={settings.brand.app} showDev={false} updateAvailable={pwa.needRefresh} />
 }
 
 function ServerPill() {
@@ -124,35 +147,43 @@ function ThemeToggle() {
   )
 }
 
-const NOTIFS = [
-  { t: 'Storage warning', d: '/mnt/red-drive reached 87% on Tritium', time: '6m', unread: true },
-  { t: 'Release promoted', d: 'QuantumHub-v2.4-stable is live', time: '2h', unread: true },
-  { t: 'Hive embedder restarted', d: '128 queued memories imported', time: '3h' }
-]
 function Notifications() {
-  const [items, setItems] = useState(NOTIFS)
-  const unread = items.filter((n) => n.unread).length
+  const { items, unread, markRead, markAllRead, remove, clear } = useNotifications()
+  const { t, format } = useI18n()
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [tab, setTab] = useState('all')
+  const list = tab === 'unread' ? items.filter((n) => !n.read) : items
+  const toneColor = { warning: 'var(--warning)', danger: 'var(--danger)', success: 'var(--success)', info: 'var(--accent)' }
   return (
-    <Popover align="end" width={340}
+    <Popover align="end" width={360} open={open} onOpenChange={setOpen}
       trigger={
-        <Button variant="ghost" icon aria-label="Notifications" style={{ position: 'relative' }}>
+        <Button variant="ghost" icon aria-label={`${t('notif.title')} · ${t('notif.unread', { count: unread })}`} style={{ position: 'relative' }}>
           <Bell />
           {unread > 0 && <span className="notif-dot" />}
         </Button>
       }>
-      <div className="row between" style={{ marginBottom: 10 }}>
-        <strong style={{ fontSize: 'var(--fs-sm)' }}>Notifications</strong>
-        <Button variant="link" size="sm" onClick={() => setItems(items.map((n) => ({ ...n, unread: false })))}><Check style={{ width: 13 }} />Mark all read</Button>
+      <div className="row between" style={{ marginBottom: 8 }}>
+        <strong style={{ fontSize: 'var(--fs-sm)' }}>{t('notif.title')}</strong>
+        <div className="row" style={{ gap: 2 }}>
+          <Tooltip content={t('notif.markAll')}><Button variant="ghost" size="sm" icon aria-label={t('notif.markAll')} onClick={markAllRead} disabled={!unread}><Check /></Button></Tooltip>
+          <Tooltip content={t('notif.clear')}><Button variant="ghost" size="sm" icon aria-label={t('notif.clear')} onClick={clear} disabled={!items.length}><Trash2 /></Button></Tooltip>
+        </div>
       </div>
-      <div className="stack" style={{ gap: 2, margin: '0 -8px' }}>
-        {items.map((n, i) => (
-          <div key={i} className="notif-row">
-            <span className="dot" style={{ color: n.unread ? 'var(--accent)' : 'transparent', marginTop: 7 }} />
-            <div className="grow">
-              <div style={{ fontWeight: 500, fontSize: 'var(--fs-sm)' }}>{n.t}</div>
-              <div className="subtle" style={{ fontSize: 'var(--fs-xs)' }}>{n.d}</div>
+      <Tabs value={tab} onValueChange={setTab} tabs={[{ value: 'all', label: t('notif.all'), count: items.length }, { value: 'unread', label: t('notif.unread', { count: unread }) }]} />
+      <div className="notif-list">
+        {list.length === 0 && <div className="notif-empty"><BellOff /><span>{t('notif.empty')}</span></div>}
+        {list.map((n) => (
+          <div key={n.id} className={cx('notif-row', !n.read && 'unread')} role="button" tabIndex={0}
+            onClick={() => { markRead(n.id); if (n.href) { setOpen(false); navigate(n.href) } }}
+            onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.click()}>
+            <span className="dot" style={{ color: n.read ? 'transparent' : toneColor[n.tone] || 'var(--accent)', marginTop: 7 }} />
+            <div className="grow" style={{ minWidth: 0 }}>
+              <div style={{ fontWeight: 500, fontSize: 'var(--fs-sm)' }}>{n.title}</div>
+              {n.body && <div className="subtle" style={{ fontSize: 'var(--fs-xs)' }}>{n.body}</div>}
+              <div className="subtle mono" style={{ fontSize: 10.5, marginTop: 3 }}>{[n.source, format.relative(n.time)].filter(Boolean).join(' · ')}</div>
             </div>
-            <span className="subtle mono" style={{ fontSize: 11 }}>{n.time}</span>
+            <button className="notif-x" aria-label="Dismiss" onClick={(e) => { e.stopPropagation(); remove(n.id) }}>×</button>
           </div>
         ))}
       </div>
@@ -163,48 +194,58 @@ function Notifications() {
 function Topbar({ onMenu, onSearch }) {
   const navigate = useNavigate()
   const { canInstall, install, offline } = usePwa()
+  const { t } = useI18n()
+  const { user, role, signOut } = useAuth()
   return (
     <header className="topbar">
       <Button variant="ghost" icon className="menu-btn" aria-label="Open navigation" onClick={onMenu}><PanelLeft /></Button>
       <button className="search-trigger" onClick={onSearch}>
         <Search />
-        <span className="grow">Search pages, components, actions…</span>
+        <span className="grow truncate">{t('topbar.search')}</span>
         <span className="row" style={{ gap: 3 }}><Kbd>⌘</Kbd><Kbd>K</Kbd></span>
       </button>
       <div className="grow" />
-      {offline && <Badge tone="warning" dot><WifiOff style={{ width: 12 }} />Offline</Badge>}
+      {offline && <Badge tone="warning" dot><WifiOff style={{ width: 12 }} />{t('topbar.offline')}</Badge>}
       {canInstall && (
-        <Tooltip content="Install as an app">
-          <Button variant="outline" size="sm" onClick={install}><Download />Install</Button>
+        <Tooltip content={t('topbar.installHint')}>
+          <Button variant="outline" size="sm" onClick={install}><Download />{t('topbar.install')}</Button>
         </Tooltip>
       )}
       <ThemeToggle />
       <Notifications />
-      <DropdownMenu
-        trigger={<button className="avatar-btn" aria-label="Account"><Avatar name="Scott Venable" size={30} status="on" /></button>}
-        items={[
-          { type: 'label', label: 'scott@solorion.dev' },
-          { label: 'Profile', icon: User, onSelect: () => navigate('/settings?tab=brand') },
-          { label: 'Settings', icon: SettingsIcon, shortcut: '⌘,', onSelect: () => navigate('/settings') },
-          { label: 'Keyboard shortcuts', icon: Keyboard, onSelect: onSearch },
-          { label: 'Help & docs', icon: LifeBuoy, onSelect: () => navigate('/kit') },
-          { type: 'sep' },
-          { label: 'Sign out', icon: LogOut, danger: true, onSelect: () => navigate('/signin') }
-        ]}
-      />
+      {user ? (
+        <DropdownMenu
+          trigger={<button className="avatar-btn" aria-label="Account"><Avatar name={user.name} size={30} status="on" /></button>}
+          items={[
+            { type: 'label', label: user.email },
+            { type: 'label', label: t('account.role', { role: ROLES[role]?.label || role }) },
+            { type: 'sep' },
+            { label: t('account.profile'), icon: User, onSelect: () => navigate('/settings?tab=access') },
+            { label: t('account.settings'), icon: SettingsIcon, shortcut: '⌘,', onSelect: () => navigate('/settings') },
+            { label: t('account.shortcuts'), icon: Keyboard, onSelect: onSearch },
+            { label: t('account.help'), icon: LifeBuoy, onSelect: () => navigate('/kit') },
+            { type: 'sep' },
+            { label: t('account.signout'), icon: LogOut, danger: true, onSelect: async () => { await signOut(); toast(t('auth.signedOut')); navigate('/signin') } }
+          ]}
+        />
+      ) : (
+        <Button variant="primary" size="sm" onClick={() => navigate('/signin')}><LogIn />{t('account.signin')}</Button>
+      )}
     </header>
   )
 }
 
 function UpdateBanner() {
   const { needRefresh, update, dismiss } = usePwa()
+  const { t } = useI18n()
+  const { settings } = useSettings()
   if (!needRefresh) return null
   return (
     <div className="update-banner">
       <RefreshCw style={{ width: 15 }} />
-      <span className="grow">A new version of Quantum is available.</span>
-      <Button size="sm" variant="ghost" onClick={dismiss}>Later</Button>
-      <Button size="sm" variant="primary" onClick={update}>Reload</Button>
+      <span className="grow">{t('update.available', { app: settings.brand.app })}</span>
+      <Button size="sm" variant="ghost" onClick={dismiss}>{t('update.later')}</Button>
+      <Button size="sm" variant="primary" onClick={update}>{t('update.reload')}</Button>
     </div>
   )
 }
@@ -214,6 +255,9 @@ export default function AppShell() {
   const [cmd, setCmd] = useState(false)
   const { pathname } = useLocation()
   const navigate = useNavigate()
+  const { t } = useI18n()
+  const { settings } = useSettings()
+  const fullBleed = MODULES.some((m) => m.fullBleed && pathname.startsWith(m.path))
 
   useEffect(() => { document.querySelector('.main')?.scrollTo(0, 0) }, [pathname])
   useEffect(() => {
@@ -228,7 +272,7 @@ export default function AppShell() {
     const once = sessionStorage.getItem('q.welcome')
     if (!once) {
       sessionStorage.setItem('q.welcome', '1')
-      setTimeout(() => toast('Welcome to Quantum', { description: 'Press ⌘K to jump anywhere. Customize everything in Settings.' }), 600)
+      setTimeout(() => toast(t('welcome.title', { app: settings.brand.app }), { description: t('welcome.desc') }), 600)
     }
   }, [])
 
@@ -248,8 +292,12 @@ export default function AppShell() {
       <div className="main-col">
         <Topbar onMenu={() => setMobileNav(true)} onSearch={() => setCmd(true)} />
         <UpdateBanner />
-        <main className="main">
-          <div className="page"><Suspense fallback={<div className="center" style={{ minHeight: '50vh' }}><span className="spinner lg" /></div>}><Outlet /></Suspense></div>
+        <main className={cx('main', fullBleed && 'full-bleed')}>
+          <div className={cx('page', fullBleed && 'full')}>
+            <ErrorBoundary name="page" resetKeys={[pathname]}>
+              <Suspense fallback={<div className="center" style={{ minHeight: '50vh' }}><span className="spinner lg" /></div>}><Outlet /></Suspense>
+            </ErrorBoundary>
+          </div>
         </main>
       </div>
       <CommandMenu open={cmd} onOpenChange={setCmd} />
